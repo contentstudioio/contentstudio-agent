@@ -1,5 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import nock from "nock";
+import * as fs from "fs";
+import * as os from "os";
+import * as path from "path";
 
 import {
   Client,
@@ -564,6 +567,61 @@ describe("Endpoint wrappers — request shape", () => {
     expect(ctype).toMatch(/multipart\/form-data/);
     expect(bodyText).toContain("example.test");
     expect(bodyText).toContain("f1");
+  });
+});
+
+// A streamed file has no length of its own; without knownLength node-fetch sends the form
+// chunked, and the server must buffer the file before it can check the storage left
+// (CONT-5036). Every file upload sends a Content-Length that matches its body.
+describe("File uploads send a Content-Length", () => {
+  let dir = "";
+  let file = "";
+  beforeEach(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), "cs-upload-"));
+    file = path.join(dir, "pixel.png");
+    fs.writeFileSync(file, Buffer.alloc(178, 7));
+  });
+  afterEach(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  function expectLength(route: string) {
+    const seen = { length: "", chunked: "", bytes: -1 };
+    nock(BASE)
+      .post(`${PATH}${route}`, (b: any) => {
+        seen.bytes = Buffer.byteLength(typeof b === "string" ? b : JSON.stringify(b));
+        return true;
+      })
+      .reply(function () {
+        seen.length = String(this.req.headers["content-length"] ?? "");
+        seen.chunked = String(this.req.headers["transfer-encoding"] ?? "");
+        return [200, envelope({ _id: "m1" })];
+      });
+    return seen;
+  }
+
+  it("uploadMedia --file", async () => {
+    const seen = expectLength("/workspaces/ws-1/media");
+    await uploadMedia(mkClient(), "ws-1", { filePath: file, folderId: "f1" });
+    expect(seen.chunked).toBe("");
+    expect(Number(seen.length)).toBe(seen.bytes);
+    expect(Number(seen.length)).toBeGreaterThan(178);
+  });
+
+  it("sendInboxMessage --file", async () => {
+    const seen = expectLength("/workspaces/ws-1/inbox/conversations/c1/messages");
+    await sendInboxMessage(mkClient(), "ws-1", "c1", {
+      platformType: "facebook", platformId: "p1", filePath: file,
+    });
+    expect(seen.chunked).toBe("");
+    expect(Number(seen.length)).toBe(seen.bytes);
+  });
+
+  it("addInboxPostComment --attachment", async () => {
+    const seen = expectLength("/workspaces/ws-1/inbox/posts/post1/comments");
+    await addInboxPostComment(mkClient(), "ws-1", "post1", {
+      platformType: "facebook", platformId: "p1", attachmentPath: file,
+    });
+    expect(seen.chunked).toBe("");
+    expect(Number(seen.length)).toBe(seen.bytes);
   });
 });
 

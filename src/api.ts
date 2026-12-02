@@ -364,6 +364,15 @@ export function listMedia(
   return c.getPaginated<any>(`/workspaces/${workspaceId}/media`, params);
 }
 
+// A stream has no length of its own: without knownLength the form is sent chunked, with no
+// Content-Length, and the server must spool the file before it can check the storage left.
+function appendFile(form: FormData, field: string, filePath: string) {
+  form.append(field, fs.createReadStream(filePath), {
+    filename: path.basename(filePath),
+    knownLength: fs.statSync(filePath).size,
+  });
+}
+
 export function uploadMedia(
   c: Client,
   workspaceId: string,
@@ -381,9 +390,7 @@ export function uploadMedia(
   const form = new FormData();
   if (opts.folderId) form.append("folder_id", opts.folderId);
   if (opts.filePath) {
-    form.append("file", fs.createReadStream(opts.filePath), {
-      filename: path.basename(opts.filePath),
-    });
+    appendFile(form, "file", opts.filePath);
   } else if (opts.url) {
     form.append("url", opts.url);
   }
@@ -997,11 +1004,7 @@ export function sendInboxMessage(
   form.append("platform_id", opts.platformId);
   if (opts.message) form.append("message", opts.message);
   if (opts.fileType) form.append("file_type", opts.fileType);
-  if (opts.filePath) {
-    form.append("file", fs.createReadStream(opts.filePath), {
-      filename: path.basename(opts.filePath),
-    });
-  }
+  if (opts.filePath) appendFile(form, "file", opts.filePath);
 
   return c.request<any>(
     "POST",
@@ -1179,11 +1182,7 @@ export function addInboxPostComment(
   if (opts.message) form.append("message", opts.message);
   if (opts.commentId) form.append("comment_id", opts.commentId);
   if (opts.isPrivateReply) form.append("is_private_reply", "1");
-  if (opts.attachmentPath) {
-    form.append("attachment_file", fs.createReadStream(opts.attachmentPath), {
-      filename: path.basename(opts.attachmentPath),
-    });
-  }
+  if (opts.attachmentPath) appendFile(form, "attachment_file", opts.attachmentPath);
 
   return c.request<any>(
     "POST",
