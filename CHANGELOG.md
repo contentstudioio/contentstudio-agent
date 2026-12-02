@@ -1,6 +1,14 @@
 # Changelog
 
-## Unreleased — GPT Image 2.5 (Flare and Sunburst)
+## 1.6.1 — file uploads send a Content-Length (2026-12-02)
+
+- `media:upload --file`, `inbox:send --file` and `inbox:comment-add --attachment`
+  now send the multipart body with a `Content-Length` instead of chunked.
+  The streamed file had no known length, so the server had to hold it before
+  it could check the storage left; until the server fix of 2 December every
+  `media:upload --file` failed with 400 "Unable to upload media file." (CONT-5036).
+
+## 1.6.0 — GPT Image 2.5 (Flare and Sunburst)
 
 - `images:generate --background <auto|opaque|transparent>` sends `image_background`.
   Only `gpt-image-2.5-flare` and `gpt-image-2.5-sunburst` honor it; other models ignore it.
