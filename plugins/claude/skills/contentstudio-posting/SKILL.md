@@ -1,13 +1,13 @@
 ---
 name: contentstudio-posting
-description: Use when the user wants to create, schedule, draft, edit, delete, or approve a ContentStudio social media post; browse workspaces, connected social accounts, or content categories; check optimal posting times; or upload media for a post. Triggers on requests like "post this to Instagram", "schedule a tweet for tomorrow at 9am", "what accounts are connected", "approve this post", "delete that draft", "add a comment on this post".
+description: Use when the user wants to create, schedule, draft, edit, delete, or approve a ContentStudio social media post; browse workspaces, connected social accounts, or content categories; check optimal posting times; view or change an account's posting queue; or upload media for a post. Triggers on requests like "post this to Instagram", "schedule a tweet for tomorrow at 9am", "what accounts are connected", "approve this post", "delete that draft", "add a comment on this post".
 ---
 
 # ContentStudio Posting
 
 ## Overview
 
-Publish and manage social media posts through the ContentStudio MCP server's core/publishing/media tools: `validate_token`, `fetch_workspaces`, `fetch_social_accounts`, `fetch_content_categories`, `fetch_posts`, `create_post`, `update_post`, `delete_post`, `fetch_approval_workflows`, `approve_post`, `fetch_comments`, `add_comment`, `list_facebook_text_backgrounds`, `fetch_optimal_times`, `fetch_media`, `upload_media`.
+Publish and manage social media posts through the ContentStudio MCP server's core/publishing/media tools: `validate_token`, `fetch_workspaces`, `fetch_social_accounts`, `fetch_content_categories`, `fetch_posts`, `create_post`, `update_post`, `delete_post`, `fetch_approval_workflows`, `approve_post`, `fetch_comments`, `add_comment`, `list_facebook_text_backgrounds`, `fetch_optimal_times`, `fetch_media`, `upload_media`, and the posting queue tools `get_account_queue`, `update_account_queue`, `remove_account_queue_slot`.
 
 ## Required Inputs Before Acting
 
@@ -27,6 +27,14 @@ Never invent a `workspace_id`, account ID, `post_id`, or scheduled timestamp. Ev
 4. Determine `publish_type` from the user's intent — `draft`, `schedule`, `queue`, or immediate publish. If ambiguous ("post this" with no timing), ask rather than guessing between "now" and "draft."
 5. Call `create_post` with the resolved workspace/account IDs, content, media, and publish settings.
 6. If the workspace uses approvals, mention that the post may need review and offer to check `fetch_approval_workflows`.
+
+### Posting queue
+
+Each account has a weekly schedule of time slots; a post created with `publish_type` `queued` takes the next free slot.
+
+1. `get_account_queue` with `view: "slots"` shows the schedule; `view: "next_slot"` shows when the next queued post would go out. Use the account ID from `fetch_social_accounts`.
+2. `update_account_queue` with `action: "add_slot"` adds one slot (`day`, `time`); `action: "replace"` replaces the whole week (`days`). `remove_account_queue_slot` removes one slot.
+3. Every change re-times the account's queued posts. Confirm the change with the user first, and confirm before removing a slot.
 
 ### Editing or removing a post
 
