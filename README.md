@@ -1584,7 +1584,7 @@ contentstudio --json images:tool <tool_key> --body '<json>'                     
 
 # Analytics (133 commands — one per endpoint; see SKILL.md#analytics for the full list)
 contentstudio --json analytics:<platform>-<report> --platform-id <id> --start-date <d> --end-date <d>
-contentstudio --json analytics:<platform>-single-post --platform-id <id> --post-id <native_id>
+contentstudio --json analytics:<platform>-single-post --platform-id <id> --post-id <native_id> [--timezone Asia/Karachi]
 contentstudio --json analytics:meta-ads-summary --account-id <act_id> --start-date <d> --end-date <d>
 contentstudio --json analytics:google-ads-ai-insights --account-id <id> --start-date <d> --end-date <d> --type aiInsightsDetailed
 contentstudio analytics:<platform>-<report> --help                                 # Exact options per command
@@ -1640,6 +1640,9 @@ contentstudio competitor-reports:update <report_id> --name "Rivals" \
 contentstudio competitor-reports:delete <report_id>
 contentstudio competitors:compare <report_id> --platform facebook \
   --start-date 2026-08-01 --end-date 2026-08-31                                     # The comparison numbers
+contentstudio competitors:search "mkbhd" --platform-type youtube                    # YouTube channels too
+contentstudio competitors:compare <report_id> --platform youtube --metric post-engagement-over-time \
+  --platform-id <channel_id> --start-date 2026-08-01 --end-date 2026-08-31          # One competitor's series
 
 # AI Video
 contentstudio --json ai-video:tools                                                # Enabled tools

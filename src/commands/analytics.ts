@@ -507,6 +507,12 @@ const ANALYTICS_OPS: AnalyticsOpSpec[] = [
         "type": "string",
         "required": true,
         "description": "Platform-native identifier of the post."
+      },
+      {
+        "name": "timezone",
+        "type": "string",
+        "required": false,
+        "description": "IANA timezone name for the post's timestamps, e.g. Asia/Karachi"
       }
     ]
   },
@@ -851,6 +857,12 @@ const ANALYTICS_OPS: AnalyticsOpSpec[] = [
         "type": "string",
         "required": true,
         "description": "Platform-native identifier of the post."
+      },
+      {
+        "name": "timezone",
+        "type": "string",
+        "required": false,
+        "description": "IANA timezone name for the post's timestamps, e.g. Asia/Karachi"
       }
     ]
   },
@@ -1379,6 +1391,12 @@ const ANALYTICS_OPS: AnalyticsOpSpec[] = [
         "type": "string",
         "required": true,
         "description": "Platform-native identifier of the post."
+      },
+      {
+        "name": "timezone",
+        "type": "string",
+        "required": false,
+        "description": "IANA timezone name for the post's timestamps, e.g. Asia/Karachi"
       }
     ]
   },
@@ -1852,6 +1870,12 @@ const ANALYTICS_OPS: AnalyticsOpSpec[] = [
         "type": "string",
         "required": true,
         "description": "Platform-native identifier of the post."
+      },
+      {
+        "name": "timezone",
+        "type": "string",
+        "required": false,
+        "description": "IANA timezone name for the post's timestamps, e.g. Asia/Karachi"
       }
     ]
   },
@@ -2358,6 +2382,12 @@ const ANALYTICS_OPS: AnalyticsOpSpec[] = [
         "type": "string",
         "required": true,
         "description": "Platform-native identifier of the pin."
+      },
+      {
+        "name": "timezone",
+        "type": "string",
+        "required": false,
+        "description": "IANA timezone name for the post's timestamps, e.g. Asia/Karachi"
       }
     ]
   },
@@ -2612,6 +2642,12 @@ const ANALYTICS_OPS: AnalyticsOpSpec[] = [
         "type": "string",
         "required": true,
         "description": "Platform-native identifier of the post."
+      },
+      {
+        "name": "timezone",
+        "type": "string",
+        "required": false,
+        "description": "IANA timezone name for the post's timestamps, e.g. Asia/Karachi"
       }
     ]
   },
@@ -2915,6 +2951,12 @@ const ANALYTICS_OPS: AnalyticsOpSpec[] = [
         "type": "string",
         "required": true,
         "description": "Platform-native identifier of the tweet."
+      },
+      {
+        "name": "timezone",
+        "type": "string",
+        "required": false,
+        "description": "IANA timezone name for the post's timestamps, e.g. Asia/Karachi"
       }
     ]
   },
@@ -3293,6 +3335,12 @@ const ANALYTICS_OPS: AnalyticsOpSpec[] = [
         "type": "string",
         "required": true,
         "description": "Platform-native identifier of the video."
+      },
+      {
+        "name": "timezone",
+        "type": "string",
+        "required": false,
+        "description": "IANA timezone name for the post's timestamps, e.g. Asia/Karachi"
       }
     ]
   },
