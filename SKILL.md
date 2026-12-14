@@ -6,7 +6,7 @@ homepage: https://api.contentstudio.io/guide
 metadata: {"openclaw":{"emoji":"📅","requires":{"bins":["contentstudio"],"env":["CONTENTSTUDIO_API_KEY"]}}}
 ---
 
-## Hosted MCP server (Cursor, Grok Bot, Grok Build plugins)
+## Hosted MCP server (Claude Code, Codex, Cursor, Grok Bot, Grok Build plugins)
 
 When this skill is installed as a plugin, it also connects the hosted ContentStudio MCP server at `https://mcp.contentstudio.io/mcp`. The user signs in with their ContentStudio account through OAuth on first use. No API key is needed.
 
