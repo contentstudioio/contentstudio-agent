@@ -1,0 +1,22 @@
+{
+  "name": "contentstudio",
+  "version": "1.0.0",
+  "description": "Plan, schedule and approve social media posts, triage the social inbox and read analytics across the accounts connected to your ContentStudio workspaces.",
+  "author": {
+    "name": "D4 Interactive",
+    "email": "support@contentstudio.io",
+    "url": "https://contentstudio.io"
+  },
+  "homepage": "https://contentstudio.io",
+  "repository": "https://github.com/contentstudioio/contentstudio-agent",
+  "license": "MIT",
+  "keywords": [
+    "social-media",
+    "publishing",
+    "scheduling",
+    "content-calendar",
+    "social-inbox",
+    "analytics",
+    "marketing"
+  ]
+}
