@@ -25,6 +25,10 @@ import {
   deleteShareLink,
   generateReport,
   getCompetitorComparison,
+  COMPETITOR_METRICS,
+  COMPETITOR_METRICS_NEEDING_PLATFORM_ID,
+  type CompetitorMetric,
+  type CompetitorPlatform,
   getCompetitorReport,
   getReport,
   getReportSchedule,
@@ -84,8 +88,8 @@ function sleep(ms: number): Promise<void> {
 const COMPETITOR_REPORT_TYPES = ["facebook_competitor", "instagram_competitor"];
 
 /** A Mongo ObjectId — i.e. a competitor-SET id, which is never a valid competitor id.
- *  Network page/profile ids are numeric on both Facebook and Instagram, so this cannot
- *  false-positive on a real one. */
+ *  Network ids are numeric on Facebook and Instagram and start with "UC" on YouTube (U is not
+ *  hex), so this cannot false-positive on a real one. */
 const looksLikeObjectId = (v: string): boolean => /^[0-9a-f]{24}$/i.test(v.trim());
 
 function parseCompetitors(raw: unknown, flag: string): CompetitorEntry[] {
@@ -116,7 +120,7 @@ function parseCompetitors(raw: unknown, flag: string): CompetitorEntry[] {
       }
       if (looksLikeObjectId(String(e.competitor_id))) {
         throw new ConfigError(
-          `${flag}[${i}]: "${e.competitor_id}" is a competitor-SET id, not a page id. Page ids are numeric and come from competitors:search.`,
+          `${flag}[${i}]: "${e.competitor_id}" is a competitor-SET id, not a page id. Page ids come from competitors:search.`,
         );
       }
       return e as unknown as CompetitorEntry;
@@ -133,7 +137,7 @@ function parseCompetitors(raw: unknown, flag: string): CompetitorEntry[] {
     const competitorId = pair.slice(0, idx).trim();
     if (looksLikeObjectId(competitorId)) {
       throw new ConfigError(
-        `${flag}: "${competitorId}" is a competitor-SET id (from competitor-reports:list), not a page id. Find the page id with: competitors:search "<name>" --platform-type <facebook|instagram>`,
+        `${flag}: "${competitorId}" is a competitor-SET id (from competitor-reports:list), not a page id. Find the page id with: competitors:search "<name>" --platform-type <facebook|instagram|youtube>`,
       );
     }
     return {
@@ -178,11 +182,18 @@ function reportRows(items: any[]): string[][] {
 const COMPETITOR_METRIC_KEYS: Record<string, string> = {
   "data-table-metrics": "data_table_metrics",
   "post-engagement-by-competitor": "post_engagement_by_competitor",
+  "post-engagement-over-time": "post_engagement_over_time",
   "followers-growth-comparison": "followers_growth_comparison",
   "posting-activity-graph-by-types": "posting_activity_graph_by_types",
+  "posting-activity-by-specific-type": "posting_activity_by_specific_type",
+  "posting-activity-table-by-type": "posting_activity_table_by_type",
   "top-and-least-performing-posts": "top_posts",
   "top-hashtags": "top_hashtags",
+  "individual-hashtag-data": "individual_hashtag_data",
   "biography-data": "biography_data",
+  "post-react-distribution": "post_react_distribution",
+  "post-react-distribution-by-company": "post_react_dist_company",
+  "post-type-distribution": "post_type_distribution",
 };
 
 /** Keys that are never worth a column: ids, image urls, and nested payloads. */
@@ -985,7 +996,7 @@ export function registerAnalyticsReports<T>(yargs: Argv<T>): Argv<T> {
             .option("platform-type", {
               type: "string",
               demandOption: true,
-              choices: ["facebook", "instagram"],
+              choices: ["facebook", "instagram", "youtube"],
             }),
         run(async (argv: any, g) => {
           // The platform lookup retries upstream with its own long timeouts, so the default
@@ -1023,7 +1034,7 @@ export function registerAnalyticsReports<T>(yargs: Argv<T>): Argv<T> {
         (y) =>
           y.option("platforms", {
             type: "string",
-            describe: "Filter, e.g. facebook or instagram.",
+            describe: "Filter, e.g. facebook, instagram or youtube.",
           }),
         run(async (argv: any, g) => {
           const { cfg, client } = buildClient(g);
@@ -1075,20 +1086,20 @@ export function registerAnalyticsReports<T>(yargs: Argv<T>): Argv<T> {
       )
       .command(
         "competitor-reports:create",
-        "Save a competitor set to benchmark against. This creates NO document and no URL — it is the input to a report. Build the PDF with: reports:generate --platform-type facebook_competitor --competitor-report-id <this id>. To view the set in the app instead: /<workspace>/analyze/facebook-competitor/<this id>.",
+        "Save a competitor set to benchmark against. This creates NO document and no URL — it is the input to a report. Build the PDF with: reports:generate --platform-type facebook_competitor --competitor-report-id <this id>. To view the set in the app instead: /<workspace>/analyze/facebook-competitor/<this id>. A YouTube set has no PDF report type in the API; read it with competitors:compare --platform youtube.",
         (y) =>
           y
             .option("name", { type: "string", demandOption: true })
             .option("platform-type", {
               type: "string",
               demandOption: true,
-              choices: ["facebook", "instagram"],
+              choices: ["facebook", "instagram", "youtube"],
             })
             .option("competitors", {
               type: "string",
               demandOption: true,
               describe:
-                "'id:Name,id:Name', or a JSON array of {competitor_id,name}. Ids are the NETWORK's own numeric page/profile ids (Nike is 15087023444) from competitors:search — NOT a competitor-set id from competitor-reports:list. Passing a set id creates a competitor the network has never heard of, which silently ends up in state Failed.",
+                "'id:Name,id:Name', or a JSON array of {competitor_id,name}. Ids are the NETWORK's own page, profile or channel ids (Nike is 15087023444; a YouTube channel id starts with UC) from competitors:search — NOT a competitor-set id from competitor-reports:list. Passing a set id creates a competitor the network has never heard of, which silently ends up in state Failed.",
             })
             .option("dry-run", { type: "boolean", default: false }),
         run(async (argv: any, g) => {
@@ -1125,7 +1136,7 @@ export function registerAnalyticsReports<T>(yargs: Argv<T>): Argv<T> {
             .option("platform-type", {
               type: "string",
               demandOption: true,
-              choices: ["facebook", "instagram"],
+              choices: ["facebook", "instagram", "youtube"],
             })
             .option("competitors", { type: "string", demandOption: true })
             .option("dry-run", { type: "boolean", default: false }),
@@ -1182,32 +1193,72 @@ export function registerAnalyticsReports<T>(yargs: Argv<T>): Argv<T> {
             .option("platform", {
               type: "string",
               demandOption: true,
-              choices: ["facebook", "instagram"],
+              choices: ["facebook", "instagram", "youtube"],
             })
             .option("start-date", { type: "string", demandOption: true })
             .option("end-date", { type: "string", demandOption: true })
             .option("metric", {
               type: "string",
               default: "data-table-metrics",
+              choices: [...new Set(Object.values(COMPETITOR_METRICS).flat())],
               describe:
-                "data-table-metrics, post-engagement-by-competitor, followers-growth-comparison, posting-activity-graph-by-types, top-and-least-performing-posts, top-hashtags, biography-data.",
+                "Which comparison to read. Facebook alone has post-react-distribution, post-react-distribution-by-company and post-type-distribution; Instagram and YouTube alone have posting-activity-table-by-type.",
             })
-            .option("timezone", { type: "string" }),
+            .option("timezone", { type: "string" })
+            .option("platform-id", {
+              type: "string",
+              describe:
+                "One competitor's network id (page, profile or channel), as in the set. Required by post-engagement-over-time, post-react-distribution and post-react-distribution-by-company.",
+            })
+            .option("hashtag", {
+              type: "string",
+              describe: "The hashtag to read, without #. Required by individual-hashtag-data.",
+            })
+            .option("sort-order", {
+              type: "string",
+              describe:
+                "A column of the returned rows to sort by, e.g. fanCount or averageEngagement. A column the metric does not return is refused.",
+            })
+            .option("limit", { type: "number", describe: "How many hashtags top-hashtags returns (1-100)." })
+            .option("media-type", {
+              type: "string",
+              describe: "posting-activity-by-specific-type / posting-activity-table-by-type: comma-separated post types to keep.",
+            })
+            .option("media-product-type", {
+              type: "string",
+              describe: "Instagram posting-activity-by-specific-type / posting-activity-table-by-type: comma-separated surfaces to keep, alongside --media-type.",
+            }),
         run(async (argv: any, g) => {
           const { cfg, client } = buildClient(g);
           const wid = resolveWorkspace(cfg, g);
-          const data = await getCompetitorComparison(
-            client,
-            wid,
-            argv.platform,
-            argv.metric,
-            {
-              competitor_report_id: String(argv.report_id),
-              start_date: String(argv["start-date"] ?? argv.startDate),
-              end_date: String(argv["end-date"] ?? argv.endDate),
-              timezone: argv.timezone,
-            },
-          );
+          const platform = argv.platform as CompetitorPlatform;
+          const metric = String(argv.metric ?? "data-table-metrics") as CompetitorMetric;
+          if (!COMPETITOR_METRICS[platform].includes(metric)) {
+            throw new ValidationError(
+              `--metric ${metric} is not offered for ${platform}. Use one of: ${COMPETITOR_METRICS[platform].join(", ")}.`,
+            );
+          }
+          const platformId = argv["platform-id"] ?? argv.platformId;
+          if (COMPETITOR_METRICS_NEEDING_PLATFORM_ID.has(metric) && !platformId) {
+            throw new ValidationError(
+              `--metric ${metric} needs --platform-id: one competitor's network id from competitor-reports:get.`,
+            );
+          }
+          if (metric === "individual-hashtag-data" && !argv.hashtag) {
+            throw new ValidationError("--metric individual-hashtag-data needs --hashtag.");
+          }
+          const data = await getCompetitorComparison(client, wid, platform, metric, {
+            competitor_report_id: String(argv.report_id),
+            start_date: String(argv["start-date"] ?? argv.startDate),
+            end_date: String(argv["end-date"] ?? argv.endDate),
+            timezone: argv.timezone,
+            platform_id: platformId,
+            hashtag: argv.hashtag,
+            sort_order: argv["sort-order"] ?? argv.sortOrder,
+            limit: argv.limit,
+            media_type: argv["media-type"] ?? argv.mediaType,
+            media_product_type: argv["media-product-type"] ?? argv.mediaProductType,
+          });
           const requestedMetric = String(argv.metric ?? "data-table-metrics");
           out.emitSuccess(data, g, (d: any) => {
             // Read the key belonging to the metric that was ASKED for. `data_prev` is never it:

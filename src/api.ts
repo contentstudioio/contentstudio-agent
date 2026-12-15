@@ -596,7 +596,7 @@ export function listFacebookTextBackgrounds(c: Client) {
 
 /**
  * POST /workspaces — create a new workspace. Not workspace-scoped.
- * `name`, `logo`, `timezone` are required; the rest are optional.
+ * `name` and `timezone` are required; `logo` and the rest are optional.
  */
 export function createWorkspace(c: Client, body: unknown) {
   return c.post<any>("/workspaces", { json: body });
@@ -3690,19 +3690,84 @@ export function deleteCompetitorReport(
 }
 
 /** Competitor comparison reads, keyed by the saved report. */
+export type CompetitorPlatform = "facebook" | "instagram" | "youtube";
+
 export type CompetitorMetric =
   | "data-table-metrics"
   | "post-engagement-by-competitor"
+  | "post-engagement-over-time"
   | "followers-growth-comparison"
   | "posting-activity-graph-by-types"
+  | "posting-activity-by-specific-type"
+  | "posting-activity-table-by-type"
   | "top-and-least-performing-posts"
   | "top-hashtags"
-  | "biography-data";
+  | "individual-hashtag-data"
+  | "biography-data"
+  | "post-react-distribution"
+  | "post-react-distribution-by-company"
+  | "post-type-distribution";
+
+/**
+ * The comparison reads each platform offers (the public API's routes). Facebook alone has the
+ * reaction and post-type breakdowns and no posting-activity table; Instagram and YouTube have
+ * the table but not the reactions.
+ */
+export const COMPETITOR_METRICS: Record<CompetitorPlatform, readonly CompetitorMetric[]> = {
+  facebook: [
+    "data-table-metrics",
+    "post-engagement-by-competitor",
+    "post-engagement-over-time",
+    "followers-growth-comparison",
+    "posting-activity-graph-by-types",
+    "posting-activity-by-specific-type",
+    "top-and-least-performing-posts",
+    "top-hashtags",
+    "individual-hashtag-data",
+    "biography-data",
+    "post-react-distribution",
+    "post-react-distribution-by-company",
+    "post-type-distribution",
+  ],
+  instagram: [
+    "data-table-metrics",
+    "post-engagement-by-competitor",
+    "post-engagement-over-time",
+    "followers-growth-comparison",
+    "posting-activity-graph-by-types",
+    "posting-activity-by-specific-type",
+    "posting-activity-table-by-type",
+    "top-and-least-performing-posts",
+    "top-hashtags",
+    "individual-hashtag-data",
+    "biography-data",
+  ],
+  youtube: [
+    "data-table-metrics",
+    "post-engagement-by-competitor",
+    "post-engagement-over-time",
+    "followers-growth-comparison",
+    "posting-activity-graph-by-types",
+    "posting-activity-by-specific-type",
+    "posting-activity-table-by-type",
+    "top-and-least-performing-posts",
+    "top-hashtags",
+    "individual-hashtag-data",
+    "biography-data",
+  ],
+};
+
+/** Metrics that also need one competitor's `platform_id` (its page, profile or channel id). */
+export const COMPETITOR_METRICS_NEEDING_PLATFORM_ID: ReadonlySet<CompetitorMetric> = new Set([
+  "post-engagement-over-time",
+  "post-react-distribution",
+  "post-react-distribution-by-company",
+]);
 
 export function getCompetitorComparison(
   c: Client,
   workspaceId: string,
-  platform: "facebook" | "instagram",
+  platform: CompetitorPlatform,
   metric: CompetitorMetric,
   params: {
     competitor_report_id: string;
@@ -3711,6 +3776,10 @@ export function getCompetitorComparison(
     timezone?: string;
     limit?: number;
     sort_order?: string;
+    platform_id?: string;
+    hashtag?: string;
+    media_type?: string;
+    media_product_type?: string;
   },
 ) {
   return c.get<any>(

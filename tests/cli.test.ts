@@ -1134,3 +1134,63 @@ describe("posts:create repeat is gated to --publish-type scheduled", () => {
     expect(scheduling.publish_type).toBe("scheduled");
   });
 });
+
+describe("competitors validate before touching the network", () => {
+  function withCfg() {
+    fs.writeFileSync(
+      cfgFile,
+      JSON.stringify({ api_key: "cs_INVALID", active_workspace_id: "ws-bogus" }),
+    );
+    // A closed port: anything that reaches the network fails differently from the checks below.
+    return { CONTENTSTUDIO_CONFIG_PATH: cfgFile, CONTENTSTUDIO_BASE_URL: "http://127.0.0.1:9" };
+  }
+  const compare = (...extra: string[]) => [
+    "--json", "competitors:compare", "6b1fe7ac5ba565f893095ef2",
+    "--start-date", "2026-11-01", "--end-date", "2026-11-30", ...extra,
+  ];
+
+  it("creates a YouTube competitor set", () => {
+    const r = run(
+      [
+        "--json", "competitor-reports:create", "--name", "Tech", "--platform-type", "youtube",
+        "--competitors", "UCBJycsmduvYEL83R_U4JriQ:Marques Brownlee", "--dry-run",
+      ],
+      withCfg(),
+    );
+    expect(r.code).toBe(0);
+    const d = JSON.parse(r.stdout);
+    expect(JSON.stringify(d)).toContain('"platform_type":"youtube"');
+    expect(JSON.stringify(d)).toContain("UCBJycsmduvYEL83R_U4JriQ");
+  });
+
+  it("refuses a metric the platform does not offer", () => {
+    const r = run(compare("--platform", "youtube", "--metric", "post-react-distribution"), withCfg());
+    expect(r.code).not.toBe(0);
+    const d = JSON.parse(r.stdout);
+    expect(d.error.type).toBe("ValidationError");
+    expect(d.error.message).toContain("not offered for youtube");
+  });
+
+  it("asks for --platform-id on a one-competitor series", () => {
+    const r = run(compare("--platform", "facebook", "--metric", "post-engagement-over-time"), withCfg());
+    expect(r.code).not.toBe(0);
+    expect(JSON.parse(r.stdout).error.message).toContain("--platform-id");
+  });
+
+  it("asks for --hashtag on individual-hashtag-data", () => {
+    const r = run(compare("--platform", "instagram", "--metric", "individual-hashtag-data"), withCfg());
+    expect(r.code).not.toBe(0);
+    expect(JSON.parse(r.stdout).error.message).toContain("--hashtag");
+  });
+
+  it("offers --timezone on every single-post read", () => {
+    for (const cmd of [
+      "analytics:facebook-single-post", "analytics:gmb-single-post", "analytics:instagram-single-post",
+      "analytics:linkedin-single-post", "analytics:pinterest-single-pin", "analytics:tiktok-single-post",
+      "analytics:twitter-single-tweet", "analytics:youtube-single-video",
+    ]) {
+      const r = run([cmd, "--help"], { CONTENTSTUDIO_CONFIG_PATH: cfgFile });
+      expect(r.stdout, cmd).toContain("--timezone");
+    }
+  });
+});

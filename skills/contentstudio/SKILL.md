@@ -208,14 +208,14 @@ All commands are invoked as `contentstudio <group>:<command>`.
 | `workspaces:list` | List user's workspaces |
 | `workspaces:use <id>` | Set active workspace |
 | `workspaces:current` | Show active workspace |
-| `workspaces:create --name <n> --logo <url> --timezone <tz> [--super-admin-id <id>] [--note <t>] [--instagram-posting-method api\|mobile] [--first-day-day <Day> --first-day-key <0-6>]` | Create a new workspace (NOT workspace-scoped) |
+| `workspaces:create --name <n> --timezone <tz> [--logo <url>] [--super-admin-id <id>] [--note <t>] [--instagram-posting-method api\|mobile] [--first-day-day <Day> --first-day-key <0-6>]` | Create a new workspace (NOT workspace-scoped) |
 | `workspaces:update [<id>] [--name] [--logo] [--timezone] [--note] [--instagram-posting-method] [--first-day-day --first-day-key]` | Update a workspace (defaults to active; ≥1 field required) |
 | `workspaces:delete <id>` | Delete a workspace |
 | `workspaces:limits` | Plan entitlement + what is left of it (see **Check the limits before a batch** below) |
 
 `workspaces:create` / `workspaces:update`:
 - `--name` ≤35 chars, letters/spaces/digits/period only.
-- `--logo` must be a URL; `--timezone` is an IANA string (e.g. `Asia/Karachi`).
+- `--logo` is optional and must be a URL; `--timezone` is an IANA string (e.g. `Asia/Karachi`).
 - `--super-admin-id` (create only) — account owner to create under; required when you manage multiple super admins.
 - First day of week is expressed as two paired flags: `--first-day-day <Sunday..Saturday>` + `--first-day-key <index>` where the key is the day's index (`Sunday=0 … Saturday=6`). Both build `first_day: {day, key}`.
 - `workspaces:update` defaults to the active workspace if `<id>` is omitted and requires at least one field.
@@ -849,7 +849,8 @@ campaign/label families are the exceptions — see below:
   `--entity-type` (repeat the flag for multiple values).
 - **Single-item lookups** (`*-single-post`, `*-single-pin`, `*-single-tweet`,
   `*-single-video`) — `--platform-id` + `--post-id` (the platform-native id,
-  not a ContentStudio internal id). No date range.
+  not a ContentStudio internal id). No date range. `--timezone` (IANA) sets the
+  zone of the returned timestamps.
 - **AI insights** commands (`*-ai-insights`) additionally take `--type`
   (`aiInsightsSummary` for the compact card, `aiInsightsDetailed` for the full
   report) and `--language` (ISO 639-1, default `en`). Both ads platforms have
@@ -894,7 +895,7 @@ is wrong.
 | `analytics:facebook-overview-top-posts` | Facebook top posts (overview widget) | --platform-id, --start-date, --end-date |
 | `analytics:facebook-publishing-behaviour` | Facebook engagement by impression type over time | --platform-id, --start-date, --end-date |
 | `analytics:facebook-reels` | Facebook Reels performance over time | --platform-id, --start-date, --end-date |
-| `analytics:facebook-single-post` | Get a single Facebook post by ID | --platform-id, --post-id |
+| `analytics:facebook-single-post` | Get a single Facebook post by ID | --platform-id, --post-id, [--timezone] |
 | `analytics:facebook-summary` | Facebook summary KPIs — current vs previous period | --platform-id, --start-date, --end-date |
 | `analytics:facebook-video-insights` | Facebook video view time and plays over time | --platform-id, --start-date, --end-date |
 
@@ -913,7 +914,7 @@ is wrong.
 | `analytics:instagram-impressions` | Instagram post impressions over time | --platform-id, --start-date, --end-date |
 | `analytics:instagram-publishing-behaviour` | Instagram post engagement by media type over time | --platform-id, --start-date, --end-date |
 | `analytics:instagram-reels-performance` | Instagram Reels engagement and watch time over time | --platform-id, --start-date, --end-date |
-| `analytics:instagram-single-post` | Get a single Instagram post by ID | --platform-id, --post-id |
+| `analytics:instagram-single-post` | Get a single Instagram post by ID | --platform-id, --post-id, [--timezone] |
 | `analytics:instagram-stories-performance` | Instagram stories impressions, reach, and interactions over time | --platform-id, --start-date, --end-date |
 | `analytics:instagram-summary` | Instagram summary KPIs — current vs previous period | --platform-id, --start-date, --end-date |
 | `analytics:instagram-top-posts` | Instagram top-performing posts | --platform-id, --start-date, --end-date |
@@ -930,7 +931,7 @@ is wrong.
 | `analytics:youtube-least-posts` | YouTube least-performing videos ordered by views and engagement | --platform-id, --start-date, --end-date |
 | `analytics:youtube-performance-schedule` | YouTube video performance metrics grouped by publish date | --platform-id, --start-date, --end-date |
 | `analytics:youtube-publishing-behaviour` | YouTube posts published over time and content-type breakdown | --platform-id, --start-date, --end-date |
-| `analytics:youtube-single-video` | Get a single YouTube video by ID | --platform-id, --post-id |
+| `analytics:youtube-single-video` | Get a single YouTube video by ID | --platform-id, --post-id, [--timezone] |
 | `analytics:youtube-sorted-top-posts` | YouTube videos sorted by a configurable metric | --platform-id, --start-date, --end-date |
 | `analytics:youtube-subscriber-trend` | YouTube cumulative subscriber trend over time | --platform-id, --start-date, --end-date |
 | `analytics:youtube-subscriber-trend-daily` | YouTube daily-delta subscriber trend | --platform-id, --start-date, --end-date |
@@ -958,7 +959,7 @@ is wrong.
 | `analytics:pinterest-pin-posting` | Pinterest cumulative pin posting activity over time | --platform-id, --start-date, --end-date |
 | `analytics:pinterest-pin-posting-daily` | Pinterest daily-delta pin posting activity | --platform-id, --start-date, --end-date |
 | `analytics:pinterest-pin-rollup` | Pinterest pin performance rollup — current vs previous period | --platform-id, --start-date, --end-date |
-| `analytics:pinterest-single-pin` | Get a single Pinterest pin by ID | --platform-id, --post-id |
+| `analytics:pinterest-single-pin` | Get a single Pinterest pin by ID | --platform-id, --post-id, [--timezone] |
 | `analytics:pinterest-summary` | Pinterest summary KPIs — current vs previous period | --platform-id, --start-date, --end-date |
 | `analytics:pinterest-top-pins` | Pinterest top-performing and least-performing pins | --platform-id, --start-date, --end-date |
 
@@ -974,7 +975,7 @@ is wrong.
 | `analytics:linkedin-page-views` | LinkedIn page views over time (desktop vs mobile) | --platform-id, --start-date, --end-date |
 | `analytics:linkedin-posts-per-days` | LinkedIn post count distribution by day of week | --platform-id, --start-date, --end-date |
 | `analytics:linkedin-publishing-behaviour` | LinkedIn post engagement by media type over time | --platform-id, --start-date, --end-date |
-| `analytics:linkedin-single-post` | Get a single LinkedIn post by ID | --platform-id, --post-id |
+| `analytics:linkedin-single-post` | Get a single LinkedIn post by ID | --platform-id, --post-id, [--timezone] |
 | `analytics:linkedin-summary` | LinkedIn summary KPIs — current vs previous period | --platform-id, --start-date, --end-date |
 | `analytics:linkedin-top-posts` | LinkedIn top-performing posts | --platform-id, --start-date, --end-date |
 
@@ -989,7 +990,7 @@ is wrong.
 | `analytics:gmb-publishing-behavior` | GMB posts published over time and topic-type breakdown | --platform-id, --start-date, --end-date |
 | `analytics:gmb-reviews` | GMB reviews — ratings, distribution, and daily activity | --platform-id, --start-date, --end-date |
 | `analytics:gmb-search-keywords` | GMB top search keywords that surfaced the listing | --platform-id, --start-date, --end-date |
-| `analytics:gmb-single-post` | Get a single GMB post by ID | --platform-id, --post-id |
+| `analytics:gmb-single-post` | Get a single GMB post by ID | --platform-id, --post-id, [--timezone] |
 | `analytics:gmb-summary` | GMB summary KPIs — current vs previous period | --platform-id, --start-date, --end-date |
 | `analytics:gmb-top-posts` | GMB top-performing posts | --platform-id, --start-date, --end-date |
 
@@ -1001,7 +1002,7 @@ is wrong.
 | `analytics:tiktok-engagement-trend` | TikTok daily engagement trend over time | --platform-id, --start-date, --end-date |
 | `analytics:tiktok-follower-trend` | TikTok follower and views trend over time | --platform-id, --start-date, --end-date |
 | `analytics:tiktok-publishing-behaviour` | TikTok daily post volume and engagement breakdown over time | --platform-id, --start-date, --end-date |
-| `analytics:tiktok-single-post` | Get a single TikTok post by ID | --platform-id, --post-id |
+| `analytics:tiktok-single-post` | Get a single TikTok post by ID | --platform-id, --post-id, [--timezone] |
 | `analytics:tiktok-sorted-top-posts` | TikTok posts sorted by a configurable metric | --platform-id, --start-date, --end-date |
 | `analytics:tiktok-summary` | TikTok summary KPIs — current vs previous period | --platform-id, --start-date, --end-date |
 | `analytics:tiktok-top-posts` | TikTok top and least performing posts | --platform-id, --start-date, --end-date |
@@ -1014,7 +1015,7 @@ is wrong.
 | `analytics:twitter-engagement-impression` | Twitter engagement and impression trend over time | --platform-id, --start-date, --end-date |
 | `analytics:twitter-followers-trend` | Twitter follower trend over time | --platform-id, --start-date, --end-date |
 | `analytics:twitter-least-tweets` | Twitter least-performing tweets | --platform-id, --start-date, --end-date |
-| `analytics:twitter-single-tweet` | Get a single Twitter/X tweet by ID | --platform-id, --post-id |
+| `analytics:twitter-single-tweet` | Get a single Twitter/X tweet by ID | --platform-id, --post-id, [--timezone] |
 | `analytics:twitter-summary` | Twitter summary KPIs — current vs previous period | --platform-id, --start-date, --end-date |
 | `analytics:twitter-top-tweets` | Twitter top-performing tweets | --platform-id, --start-date, --end-date |
 
@@ -1125,10 +1126,39 @@ Two different things share the word "report". A **competitor report** is a saved
 *set* of competitors to benchmark against — it has no status and produces no
 file. The comparison numbers are read separately, with `competitors:compare`.
 
+Competitor sets exist for **Facebook, Instagram and YouTube** (`--platform-type`
+/ `--platform` `facebook|instagram|youtube`). Only Facebook and Instagram sets
+have a PDF report type (`facebook_competitor`, `instagram_competitor`); read a
+YouTube set with `competitors:compare --platform youtube`.
+
 Provisioning order matters: `competitors:search` first, because a competitor is
 an object (`competitor_id` plus `name`), not a bare id. `competitor-reports:create`
 accepts the shorthand `--competitors 'id:Name,id:Name'` or a JSON array, and
-expands it for you.
+expands it for you. YouTube competitor ids are channel ids (`UC…`).
+
+`competitors:compare <report_id> --platform <p> --start-date --end-date --metric <m>`
+reads one comparison. The metrics each platform offers:
+
+| Metric | Facebook | Instagram | YouTube | Extra flags |
+|---|---|---|---|---|
+| `data-table-metrics` (default) | yes | yes | yes | `--sort-order` |
+| `post-engagement-by-competitor` | yes | yes | yes | |
+| `post-engagement-over-time` | yes | yes | yes | **`--platform-id`** (one competitor's id) |
+| `followers-growth-comparison` | yes | yes | yes | `--sort-order` |
+| `posting-activity-graph-by-types` | yes | yes | yes | `--sort-order` |
+| `posting-activity-by-specific-type` | yes | yes | yes | `--media-type`, `--media-product-type` (Instagram) |
+| `posting-activity-table-by-type` | — | yes | yes | `--media-type`, `--media-product-type` (Instagram) |
+| `top-and-least-performing-posts` | yes | yes | yes | |
+| `top-hashtags` | yes | yes | yes | `--limit` |
+| `individual-hashtag-data` | yes | yes | yes | **`--hashtag`** |
+| `biography-data` | yes | yes | yes | `--sort-order` |
+| `post-react-distribution` | yes | — | — | **`--platform-id`** |
+| `post-react-distribution-by-company` | yes | — | — | **`--platform-id`** |
+| `post-type-distribution` | yes | — | — | |
+
+`--sort-order` takes a column the metric returns (e.g. `fanCount`,
+`averageEngagement`), not `asc`/`desc`. The CLI refuses a metric the platform
+does not offer, and a missing `--platform-id` or `--hashtag`, before calling.
 
 A page that cannot be tracked comes back as an empty result with a `reason` —
 that is a successful read, not an error. Tell the user which page could not be

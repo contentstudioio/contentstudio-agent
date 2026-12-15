@@ -9,6 +9,7 @@
 
 import { describe, expect, it } from "vitest";
 
+import { COMPETITOR_METRICS, COMPETITOR_METRICS_NEEDING_PLATFORM_ID } from "../src/api";
 import {
   formatCompetitorCell,
   genericCompetitorColumns,
@@ -24,6 +25,12 @@ describe("selectCompetitorRows", () => {
       ["posting-activity-graph-by-types", "posting_activity_graph_by_types"],
       ["top-hashtags", "top_hashtags"],
       ["biography-data", "biography_data"],
+      ["post-engagement-over-time", "post_engagement_over_time"],
+      ["posting-activity-by-specific-type", "posting_activity_by_specific_type"],
+      ["posting-activity-table-by-type", "posting_activity_table_by_type"],
+      ["individual-hashtag-data", "individual_hashtag_data"],
+      ["post-react-distribution", "post_react_distribution"],
+      ["post-type-distribution", "post_type_distribution"],
     ];
     for (const [metric, key] of cases) {
       const payload = { status: true, [key]: [{ name: "x" }] };
@@ -32,6 +39,13 @@ describe("selectCompetitorRows", () => {
         key,
       });
     }
+  });
+
+  it("handles post-react-distribution-by-company, which answers under post_react_dist_company", () => {
+    const payload = { status: true, post_react_dist_company: [{ name: "x" }] };
+    expect(selectCompetitorRows(payload, "post-react-distribution-by-company").key).toBe(
+      "post_react_dist_company",
+    );
   });
 
   it("handles top-and-least-performing-posts, which answers under top_posts", () => {
@@ -125,5 +139,31 @@ describe("formatCompetitorCell", () => {
     expect(formatCompetitorCell(undefined)).toBe("-");
     expect(formatCompetitorCell("")).toBe("-");
     expect(formatCompetitorCell(0)).toBe("0");
+  });
+});
+
+describe("COMPETITOR_METRICS", () => {
+  it("lists the public API's comparison routes for each platform", () => {
+    // 13 Facebook, 11 Instagram and 11 YouTube routes under /analytics/<platform>/competitor/.
+    expect(COMPETITOR_METRICS.facebook).toHaveLength(13);
+    expect(COMPETITOR_METRICS.instagram).toHaveLength(11);
+    expect(COMPETITOR_METRICS.youtube).toHaveLength(11);
+  });
+
+  it("keeps the reaction and post-type breakdowns on Facebook only", () => {
+    for (const metric of ["post-react-distribution", "post-react-distribution-by-company", "post-type-distribution"] as const) {
+      expect(COMPETITOR_METRICS.facebook).toContain(metric);
+      expect(COMPETITOR_METRICS.instagram).not.toContain(metric);
+      expect(COMPETITOR_METRICS.youtube).not.toContain(metric);
+    }
+    expect(COMPETITOR_METRICS.facebook).not.toContain("posting-activity-table-by-type");
+  });
+
+  it("marks the metrics that read one competitor's series", () => {
+    expect([...COMPETITOR_METRICS_NEEDING_PLATFORM_ID].sort()).toEqual([
+      "post-engagement-over-time",
+      "post-react-distribution",
+      "post-react-distribution-by-company",
+    ]);
   });
 });
