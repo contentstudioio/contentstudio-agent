@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.6.2 — YouTube competitors, hosted MCP server in the Claude Code and Codex plugins
+
+- `competitors:search`, `competitor-reports:create` / `update` and
+  `competitors:compare` accept `youtube`.
+- `competitors:compare` offers every comparison the API has (13 Facebook,
+  11 Instagram, 11 YouTube, up from 7) and refuses a metric the platform does
+  not offer before calling. New flags: `--platform-id`, `--hashtag`,
+  `--sort-order`, `--limit`, `--media-type` and `--media-product-type`.
+- Every single-post lookup takes `--timezone`.
+- Claude Code plugin: installing from the marketplace no longer fails with
+  "conflicting manifests", and the plugin now connects the hosted MCP server
+  (`mcpServers` → `./mcp.json`). Codex installs from the same marketplace with
+  the skill and the server (`.codex-plugin/plugin.json`).
+- Gemini CLI extension manifest (`gemini-extension.json`).
+- Every plugin manifest, the marketplace entry and the skill now carry the
+  package version, so existing plugin installs pick up these changes.
+
 ## 1.6.1 — file uploads send a Content-Length (2026-12-02)
 
 - `media:upload --file`, `inbox:send --file` and `inbox:comment-add --attachment`

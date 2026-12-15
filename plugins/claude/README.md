@@ -45,7 +45,7 @@ Published by **ContentStudio**.
 
 - Website: https://contentstudio.io
 - Privacy policy: https://contentstudio.io/privacy
-- Terms: https://contentstudio.io/terms
+- Terms: https://contentstudio.io/terms-and-conditions
 - Support: support@contentstudio.io
 
 ## License

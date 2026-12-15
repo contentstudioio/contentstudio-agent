@@ -1,0 +1,41 @@
+name: Check versions agree
+
+# Plugin installs update only when a manifest's version rises, so every
+# manifest, the marketplace entry and the skill carry package.json's version.
+# plugins/claude is a separate plugin with its own version and is not checked.
+# Fix: set each file listed below to package.json's version.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare version fields
+        run: |
+          node <<'EOF'
+          const fs = require("fs");
+          const json = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
+          const skill = (f) => fs.readFileSync(f, "utf8").match(/^version:\s*(\S+)\s*$/m)?.[1];
+          const want = json("package.json").version;
+          const lock = json("package-lock.json");
+          const found = {
+            "package-lock.json": lock.version,
+            'package-lock.json packages[""]': lock.packages[""].version,
+            ".claude-plugin/plugin.json": json(".claude-plugin/plugin.json").version,
+            ".claude-plugin/marketplace.json metadata": json(".claude-plugin/marketplace.json").metadata.version,
+            ".codex-plugin/plugin.json": json(".codex-plugin/plugin.json").version,
+            ".cursor-plugin/plugin.json": json(".cursor-plugin/plugin.json").version,
+            ".grok-plugin/plugin.json": json(".grok-plugin/plugin.json").version,
+            "gemini-extension.json": json("gemini-extension.json").version,
+            "SKILL.md": skill("SKILL.md"),
+            "skills/contentstudio/SKILL.md": skill("skills/contentstudio/SKILL.md"),
+          };
+          const wrong = Object.entries(found).filter(([, v]) => v !== want);
+          for (const [file, v] of wrong) console.log(`${file} is ${v}, package.json is ${want}`);
+          process.exit(wrong.length ? 1 : 0);
+          EOF
