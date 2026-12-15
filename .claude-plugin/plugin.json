@@ -9,9 +9,7 @@
   "homepage": "https://api.contentstudio.io/guide",
   "repository": "https://github.com/contentstudioio/contentstudio-agent",
   "license": "MIT",
-  "skills": [
-    "./"
-  ],
+  "mcpServers": "./mcp.json",
   "keywords": [
     "contentstudio",
     "social-media",

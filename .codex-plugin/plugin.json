@@ -1,0 +1,39 @@
+{
+  "name": "contentstudio",
+  "version": "1.5.0",
+  "description": "Schedule and publish social-media posts, manage media, approvals, the social inbox, and analytics across Facebook, LinkedIn, Twitter/X, Instagram, YouTube, TikTok, Pinterest, Threads, Tumblr, Bluesky, and Google Business Profile through ContentStudio's hosted MCP server. Sign in with your ContentStudio account.",
+  "author": {
+    "name": "ContentStudio",
+    "url": "https://contentstudio.io"
+  },
+  "homepage": "https://contentstudio.io",
+  "repository": "https://github.com/contentstudioio/contentstudio-agent",
+  "license": "MIT",
+  "keywords": [
+    "contentstudio",
+    "social-media",
+    "scheduling",
+    "social-inbox",
+    "analytics"
+  ],
+  "skills": "./skills",
+  "mcpServers": "./mcp.json",
+  "interface": {
+    "displayName": "ContentStudio",
+    "shortDescription": "Plan and publish social posts",
+    "longDescription": "Schedule and publish posts, manage media and approvals, reply in the social inbox, and read analytics across 11 social platforms from Codex. Sign in with your ContentStudio account; no API key is needed.",
+    "developerName": "ContentStudio",
+    "category": "Productivity",
+    "capabilities": [],
+    "defaultPrompt": [
+      "Show my scheduled posts for this week",
+      "Draft a LinkedIn post about our product launch"
+    ],
+    "logo": "./assets/logo.svg",
+    "composerIcon": "./assets/logo.svg",
+    "websiteURL": "https://contentstudio.io",
+    "privacyPolicyURL": "https://contentstudio.io/privacy-policy",
+    "termsOfServiceURL": "https://contentstudio.io/terms-and-conditions",
+    "supportURL": "https://contentstudio.io/contact"
+  }
+}

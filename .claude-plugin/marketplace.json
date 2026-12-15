@@ -12,11 +12,7 @@
     {
       "name": "contentstudio",
       "description": "Social-media automation CLI for scheduling posts and managing the social inbox (DMs, comments, reviews), media, accounts, and approvals across Facebook, LinkedIn, Twitter/X, Instagram, YouTube, TikTok, Pinterest, Threads, Tumblr, Bluesky, and Google Business Profile via the ContentStudio API.",
-      "source": "./",
-      "strict": false,
-      "skills": [
-        "./"
-      ]
+      "source": "./"
     }
   ]
 }
