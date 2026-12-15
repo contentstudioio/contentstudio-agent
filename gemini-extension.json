@@ -1,6 +1,6 @@
 {
   "name": "contentstudio",
-  "version": "1.5.0",
+  "version": "1.6.2",
   "description": "Plan, schedule and publish social media posts, manage the social inbox and read analytics with ContentStudio.",
   "mcpServers": {
     "contentstudio": {
