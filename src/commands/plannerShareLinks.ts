@@ -163,7 +163,7 @@ export function registerPlannerShareLinks<T>(yargs: Argv<T>): Argv<T> {
             type: "string",
             array: true,
             describe:
-              "Stored only — asks and emails nobody. Repeatable, 1–10 → approval_emails[].",
+              "Asks and emails nobody new; a client left out is removed and their link stops working. Repeatable, 1–10 → approval_emails[].",
           })
           .option("approval-option", {
             type: "string",
