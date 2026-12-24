@@ -47,6 +47,7 @@ import {
   createApprovalWorkflow,
   createContentCategory,
   createContentCategorySlot,
+  changePlannerShareLinkApprover,
   createPlannerShareLink,
   createPost,
   createWorkspace,
@@ -1969,6 +1970,24 @@ describe("Planner share links", () => {
       approval_emails: ["a@b.c", "d@e.f"],
       approval_option: "everyone",
     });
+  });
+
+  it("changePlannerShareLinkApprover POSTs the action and the client", async () => {
+    let sent: any;
+    nock(BASE)
+      .post(`${PATH}/workspaces/ws-1/share-links/sl-1/approvers`, (b) => {
+        sent = b;
+        return true;
+      })
+      .reply(200, envelope({ id: "sl-1", approval_links: [{ email: "a@b.c" }] }));
+    const link: any = await changePlannerShareLinkApprover(
+      mkClient(),
+      "ws-1",
+      "sl-1",
+      { action: "replace", email: "a@b.c" },
+    );
+    expect(sent).toEqual({ action: "replace", email: "a@b.c" });
+    expect(link.approval_links).toHaveLength(1);
   });
 
   it("getPlannerShareLinkActivity keeps `total` off the flat envelope", async () => {

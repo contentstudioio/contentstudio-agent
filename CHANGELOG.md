@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased — client approval by personal link
+
+- `planner-share-links:send-invitations --links-only` makes each client's personal
+  link without emailing it, and the answer lists the links and the posts now
+  waiting. Clients asked before stay asked.
+- `planner-share-links:change-approver` replaces, emails again or removes one
+  client's personal link.
+- `planner-share-links:get` shows each client's progress.
+
 ## 1.6.2 — YouTube competitors, hosted MCP server in the Claude Code and Codex plugins
 
 - `competitors:search`, `competitor-reports:create` / `update` and

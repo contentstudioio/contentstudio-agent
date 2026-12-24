@@ -91,7 +91,7 @@ contentstudio workspaces:use <workspace_id>
 
 The CLI silently defaults to the active workspace (whatever was set by `workspaces:use`). That default is fine for **read-only** calls (`workspaces:list`, `accounts:list`, `posts:list`, `media:list`, etc.) — just use the active workspace.
 
-But for any **mutating** action — `accounts:connect`, `accounts:add-bluesky`, `accounts:add-facebook-group`, `accounts:remove`, `posts:create`, `posts:update`, `posts:delete`, `posts:approve`, `posts:reject`, `comments:add`, `media:upload`, `workspaces:update`, `workspaces:delete`, `labels:create`, `labels:update`, `labels:delete`, `campaigns:create`, `campaigns:update`, `campaigns:delete`, `team:add`, `team:update`, `team:remove`, `categories:create`, `categories:update`, `categories:delete`, `categories:shuffle`, `category-slots:create`, `category-slots:update`, `category-slots:delete`, `approval-workflows:create`, `approval-workflows:update`, `approval-workflows:delete`, `approval-workflows:duplicate`, `approval-workflows:set-default`, `approval-workflows:remove-default`, `planner-share-links:create`, `planner-share-links:update`, `planner-share-links:delete`, `planner-share-links:send-invitations`, every `inbox:*` write (`inbox:send`, `inbox:comment-add`, `inbox:comment-delete`, `inbox:review-reply`, `inbox:update`, `inbox:tag-*`, …), and `ai-video:generate` / `ai-video:run-tool` / `ai-video:cancel-job` — you MUST confirm the workspace with the user first, even if a workspace is already active. Don't assume the active workspace is the one they want to mutate.
+But for any **mutating** action — `accounts:connect`, `accounts:add-bluesky`, `accounts:add-facebook-group`, `accounts:remove`, `posts:create`, `posts:update`, `posts:delete`, `posts:approve`, `posts:reject`, `comments:add`, `media:upload`, `workspaces:update`, `workspaces:delete`, `labels:create`, `labels:update`, `labels:delete`, `campaigns:create`, `campaigns:update`, `campaigns:delete`, `team:add`, `team:update`, `team:remove`, `categories:create`, `categories:update`, `categories:delete`, `categories:shuffle`, `category-slots:create`, `category-slots:update`, `category-slots:delete`, `approval-workflows:create`, `approval-workflows:update`, `approval-workflows:delete`, `approval-workflows:duplicate`, `approval-workflows:set-default`, `approval-workflows:remove-default`, `planner-share-links:create`, `planner-share-links:update`, `planner-share-links:delete`, `planner-share-links:send-invitations`, `planner-share-links:change-approver`, every `inbox:*` write (`inbox:send`, `inbox:comment-add`, `inbox:comment-delete`, `inbox:review-reply`, `inbox:update`, `inbox:tag-*`, …), and `ai-video:generate` / `ai-video:run-tool` / `ai-video:cancel-job` — you MUST confirm the workspace with the user first, even if a workspace is already active. Don't assume the active workspace is the one they want to mutate.
 
 > **AI video generation costs credits.** `ai-video:generate` and `ai-video:run-tool` submit a real (billed) job the moment they're called without `--dry-run` — run `ai-video:estimate` first when the flags support it, show the estimate/cost to the user, and `--dry-run` the actual call before running it for real. `ai-video:cancel-job` may also charge for partial work already consumed — don't cancel a job on the user's behalf without confirming.
 
@@ -607,7 +607,8 @@ the scheduled **posts**, optionally letting them comment or approve.
 | `planner-share-links:create --name <n> [--plan <post_id>…] [--note <id>…] [--scope] [--view] [--calendar-date] [--password] [--single-post] [--allow-comments] [--allow-approval-actions] [--show-notes] [--social-selections '<json>']` | Create a link |
 | `planner-share-links:update <link_id> [same fields, plus --disabled / --approval-flow / --approval-email / --approval-option]` | Partial update |
 | `planner-share-links:delete <link_id>` | Delete a link |
-| `planner-share-links:send-invitations <link_id> --email <e>… --approval-option anyone\|everyone` | Turn approval on and email 1–10 reviewers |
+| `planner-share-links:send-invitations <link_id> --email <e>… --approval-option anyone\|everyone [--links-only]` | Ask 1–10 clients to approve, each through an emailed personal link |
+| `planner-share-links:change-approver <link_id> --action replace\|email\|remove --email <e>` | Give one client a new link, email theirs again, or stop asking them |
 | `planner-share-links:activity <link_id> [--type comment\|action]` | What clients did on the other side |
 
 - **`<link_id>` is the RECORD id** (the resource's `id`), never the public `link_id` slug in the shareable URL. The resource returns both — passing the slug gets you a 404.
@@ -617,10 +618,16 @@ the scheduled **posts**, optionally letting them comment or approve.
 - `--single-post` needs `--scope selection` and exactly one `--plan`.
 - `--password` (≥4 chars) implies `--password-protected`; pass `--no-password-protected` to lift protection on update.
 - `--plan` and `filters` are **create-only**: the update endpoint rejects the field outright rather than accepting it and quietly dropping it. To change which posts a link shows, make a new link.
-- The response **never** contains `password` or `approval_tokens`. Outstanding invitations surface as the derived `outstanding_invitations_count`.
+- The response **never** contains the `password`.
+- **Client approval by personal link:** create a `selection` link with the posts, then `:send-invitations`. The posts go to review, and each client gets their own link by email. **It emails real people: confirm the addresses with the user first.** `--links-only` makes the links without emailing them, for the user to send.
+- Clients asked before stay asked (up to 10 per link). Asking an address again gives it a new link, and the old one stops working.
+- `approval_links[]` on every link answer has each client's `email`, `name`, `url`, `opened_at`, and how many posts they `approved`, `rejected` or are still `waiting` on. **`url` acts as that client**: give it only to the user. It is `null` for approvers and client members, who also cannot use `--links-only` or `:change-approver`.
+- `approval_summary` says how many posts were `requested` and how many were left as they were: `skipped_workflow` (in an unfinished approval workflow) and `skipped_closed` (publishing, published or failed).
+- `:change-approver --action remove` takes the client off the posts still waiting on them; the answers they gave stay. Removing the last approver does not schedule the post.
+- `posts:update` on a post that waits for a client keeps it in review with the same clients; the queue is refused for such a post.
 - `planner-share-links:activity` answers `{total, data[]}` newest-first, each entry `{type, post_id, name, email, comment, action, created_at}`. `--type` narrows to comments or actions; omit it for both.
 - Prefer `planner-share-links:update <id> --disabled` over `:delete` when a client engagement is only pausing — disabling is reversible, deleting is not.
-- Errors: `SHARE_LINK_NOT_FOUND` (404), `SHARE_LINK_TOKEN_REVOKE_FAILED` (422).
+- Errors: `SHARE_LINK_NOT_FOUND` (404), `SHARE_LINK_APPROVER_NOT_FOUND` (404, the link does not ask that address), `PERMISSION_DENIED` (403), `SHARE_LINK_NO_POSTS_FOR_APPROVAL` (422, nothing was sent), `SHARE_LINK_TOKEN_REVOKE_FAILED` (422).
 
 ### Labels (write)
 

@@ -14,6 +14,7 @@
 import type { Argv } from "yargs";
 
 import {
+  changePlannerShareLinkApprover,
   createPlannerShareLink,
   deletePlannerShareLink,
   getPlannerShareLink,
@@ -36,6 +37,7 @@ import {
 const SCOPES = ["selection", "future", "all"] as const;
 const VIEWS = ["list", "calendar", "compact_list"] as const;
 const APPROVAL_OPTIONS = ["anyone", "everyone"] as const;
+const APPROVER_ACTIONS = ["replace", "email", "remove"] as const;
 
 export function registerPlannerShareLinks<T>(yargs: Argv<T>): Argv<T> {
   return yargs
@@ -155,12 +157,13 @@ export function registerPlannerShareLinks<T>(yargs: Argv<T>): Argv<T> {
           .option("approval-flow", {
             type: "boolean",
             describe:
-              "Turn the approval flow on/off → approval_flow. When true, --approval-email and --approval-option are required.",
+              "→ approval_flow. --no-approval-flow ends every client's personal link and takes the clients off the posts still waiting on them. To ask clients use planner-share-links:send-invitations; when true, --approval-email and --approval-option are required.",
           })
           .option("approval-email", {
             type: "string",
             array: true,
-            describe: "Approver email. Repeatable, 1–10 → approval_emails[].",
+            describe:
+              "Stored only — asks and emails nobody. Repeatable, 1–10 → approval_emails[].",
           })
           .option("approval-option", {
             type: "string",
@@ -232,20 +235,27 @@ export function registerPlannerShareLinks<T>(yargs: Argv<T>): Argv<T> {
     )
     .command(
       "planner-share-links:send-invitations <link_id>",
-      "Turn the approval flow on and email 1–10 people an invitation to review.",
+      "Ask 1–10 clients to approve the link's posts, each through a personal link that is emailed to them.",
       (y) =>
         y
           .positional("link_id", { type: "string", demandOption: true })
           .option("email", {
             type: "string",
             array: true,
-            describe: "Approver email. Repeatable, 1–10 → approval_emails[].",
+            describe:
+              "Client email. Repeatable → approval_emails[]. Clients asked before stay asked, up to 10 per link; asking one again gives them a new link.",
           })
           .option("approval-option", {
             type: "string",
             choices: [...APPROVAL_OPTIONS],
             describe:
               "Required. anyone = one approval suffices; everyone = all must approve.",
+          })
+          .option("links-only", {
+            type: "boolean",
+            default: false,
+            describe:
+              "Make the personal links without emailing them → send_email: false. They are in approval_links[].url of the answer.",
           })
           .option("dry-run", { type: "boolean", default: false }),
       run(async (argv: any, g) => {
@@ -259,16 +269,20 @@ export function registerPlannerShareLinks<T>(yargs: Argv<T>): Argv<T> {
             "--email (1–10, repeatable) and --approval-option are required.",
           );
         }
+        const linksOnly = !!(argv["links-only"] ?? argv.linksOnly);
         const body = {
           approval_emails: emails,
           approval_option: String(approvalOption) as "anyone" | "everyone",
+          ...(linksOnly ? { send_email: false } : {}),
         };
         if (isDryRun(argv)) {
           return emitDryRun(
             g,
             `POST /workspaces/${wid}/share-links/${id}/send-invitations`,
             body,
-            `email ${emails.length} invitation(s) for share link ${id}`,
+            linksOnly
+              ? `make ${emails.length} personal link(s) for share link ${id}`
+              : `email ${emails.length} invitation(s) for share link ${id}`,
           );
         }
         const data = await sendPlannerShareLinkInvitations(
@@ -277,9 +291,64 @@ export function registerPlannerShareLinks<T>(yargs: Argv<T>): Argv<T> {
           id,
           body,
         );
-        out.emitSuccess(data, g, () =>
-          out.success(`Sent ${emails.length} invitation(s) for link ${id}.`),
-        );
+        out.emitSuccess(data, g, (d: any) => {
+          out.success(
+            linksOnly
+              ? `Made ${emails.length} personal link(s) for link ${id}.`
+              : `Sent ${emails.length} invitation(s) for link ${id}.`,
+          );
+          const posts = d?.approval_summary;
+          if (posts) {
+            out.status("Posts waiting for approval", String(posts.requested ?? 0));
+            const skipped =
+              Number(posts.skipped_workflow ?? 0) + Number(posts.skipped_closed ?? 0);
+            if (skipped) out.status("Posts left as they were", String(skipped));
+          }
+          renderApprovers(d?.approval_links);
+        });
+      }),
+    )
+    .command(
+      "planner-share-links:change-approver <link_id>",
+      "Replace, email again or remove the personal link of one client the link asks for approval.",
+      (y) =>
+        y
+          .positional("link_id", { type: "string", demandOption: true })
+          .option("action", {
+            type: "string",
+            choices: [...APPROVER_ACTIONS],
+            describe:
+              "Required. replace = new link, the old one stops working, nobody is emailed; email = send the current link again; remove = end the link and take the client off the posts still waiting on them.",
+          })
+          .option("email", {
+            type: "string",
+            describe: "Required. The client's address, as listed in approval_links.",
+          })
+          .option("dry-run", { type: "boolean", default: false }),
+      run(async (argv: any, g) => {
+        const { cfg, client } = buildClient(g);
+        const wid = resolveWorkspace(cfg, g);
+        const id = String(argv.link_id);
+        if (!argv.action || !argv.email || Array.isArray(argv.email)) {
+          throw new ConfigError("--action and one --email are required.");
+        }
+        const body = {
+          action: argv.action as (typeof APPROVER_ACTIONS)[number],
+          email: String(argv.email),
+        };
+        if (isDryRun(argv)) {
+          return emitDryRun(
+            g,
+            `POST /workspaces/${wid}/share-links/${id}/approvers`,
+            body,
+            `${body.action} ${body.email} on share link ${id}`,
+          );
+        }
+        const data = await changePlannerShareLinkApprover(client, wid, id, body);
+        out.emitSuccess(data, g, (d: any) => {
+          out.success(`Updated ${body.email} on link ${id}.`);
+          renderApprovers(d?.approval_links);
+        });
       }),
     )
     .command(
@@ -425,6 +494,21 @@ function sharedBody(argv: any): Record<string, unknown> {
   return body;
 }
 
+function renderApprovers(people: any[] | undefined): void {
+  if (!people?.length) return;
+  out.table(
+    ["Client", "Approved", "Rejected", "Waiting", "Opened", "Personal link"],
+    people.map((p) => [
+      String(p.email ?? "-"),
+      String(p.approved ?? 0),
+      String(p.rejected ?? 0),
+      String(p.waiting ?? 0),
+      p.opened_at ? "yes" : "no",
+      String(p.url ?? "-"),
+    ]),
+  );
+}
+
 function renderLink(d: any): void {
   out.success(`Share link ${d?.name ?? "-"}`);
   out.status("ID", String(d?.id ?? d?._id ?? "-"));
@@ -443,4 +527,5 @@ function renderLink(d: any): void {
     "Pending invitations",
     String(d?.outstanding_invitations_count ?? 0),
   );
+  renderApprovers(d?.approval_links);
 }

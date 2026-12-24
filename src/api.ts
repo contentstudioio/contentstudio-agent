@@ -4168,16 +4168,39 @@ export function deletePlannerShareLink(
 /**
  * POST /workspaces/{w}/share-links/{link_id}/send-invitations
  *
- * Turns the approval flow on and emails 1–10 addresses.
+ * Asks 1–10 clients to approve the link's posts, on top of those asked before,
+ * and emails each their personal link unless `send_email` is false.
  */
 export function sendPlannerShareLinkInvitations(
   c: Client,
   workspaceId: string,
   linkId: string,
-  body: { approval_emails: string[]; approval_option: "anyone" | "everyone" },
+  body: {
+    approval_emails: string[];
+    approval_option: "anyone" | "everyone";
+    send_email?: boolean;
+  },
 ) {
   return c.post<any>(
     `/workspaces/${workspaceId}/share-links/${linkId}/send-invitations`,
+    { json: body },
+  );
+}
+
+/**
+ * POST /workspaces/{w}/share-links/{link_id}/approvers
+ *
+ * `replace` makes a client a new personal link (no email), `email` sends the one
+ * they have again, `remove` ends it and takes them off the posts still waiting.
+ */
+export function changePlannerShareLinkApprover(
+  c: Client,
+  workspaceId: string,
+  linkId: string,
+  body: { action: "replace" | "email" | "remove"; email: string },
+) {
+  return c.post<any>(
+    `/workspaces/${workspaceId}/share-links/${linkId}/approvers`,
     { json: body },
   );
 }

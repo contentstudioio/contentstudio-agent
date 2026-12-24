@@ -1450,6 +1450,7 @@ The CLI wraps these endpoints from the ContentStudio v1 public API (plus the wor
 | PUT    | `/workspaces/{w}/share-links/{id}` | `planner-share-links:update` |
 | DELETE | `/workspaces/{w}/share-links/{id}` | `planner-share-links:delete` |
 | POST   | `/workspaces/{w}/share-links/{id}/send-invitations` | `planner-share-links:send-invitations` |
+| POST   | `/workspaces/{w}/share-links/{id}/approvers` | `planner-share-links:change-approver` |
 | GET    | `/workspaces/{w}/share-links/{id}/activity` | `planner-share-links:activity` |
 | GET    | `/workspaces/{w}/labels` | `labels:list` |
 | GET    | `/workspaces/{w}/team-members` | `team:list` |
@@ -1571,7 +1572,8 @@ contentstudio --json approval-workflows:cascade-job <cascade_job_id>            
 # Planner share links (posts, not analytics)
 contentstudio --json planner-share-links:list                                       # List
 contentstudio --json planner-share-links:create --name "Client Review" --plan <post_id>
-contentstudio --json planner-share-links:send-invitations <id> --email a@b.c --approval-option anyone
+contentstudio --json planner-share-links:send-invitations <id> --email a@b.c --approval-option anyone [--links-only]
+contentstudio --json planner-share-links:change-approver <id> --action replace|email|remove --email a@b.c
 contentstudio --json planner-share-links:activity <id> [--type comment]             # Client comments/actions
 
 # Posts
