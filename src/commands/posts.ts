@@ -902,7 +902,7 @@ function buildSimplePostBody(opts: {
   if (opts.approvers?.length) {
     body.approval = {
       approvers: opts.approvers,
-      approve_option: opts.approveOption || "anyone",
+      ...(opts.approveOption ? { approve_option: opts.approveOption } : {}),
       notes: opts.approvalNotes || "",
     };
   }
