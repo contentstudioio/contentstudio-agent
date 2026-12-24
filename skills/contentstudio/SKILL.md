@@ -621,12 +621,13 @@ the scheduled **posts**, optionally letting them comment or approve.
 - The response **never** contains the `password`.
 - **Client approval by personal link:** create a `selection` link with the posts, then `:send-invitations`. The posts go to review, and each client gets their own link by email. **It emails real people: confirm the addresses with the user first.** `--links-only` makes the links without emailing them, for the user to send.
 - Clients asked before stay asked (up to 10 per link). Asking an address again gives it a new link, and the old one stops working.
+- A disabled or expired link invites nobody (422): re-enable or extend it first. A team member's address is refused too; team members approve in the planner.
 - `approval_links[]` on every link answer has each client's `email`, `name`, `url`, `opened_at`, and how many posts they `approved`, `rejected` or are still `waiting` on. **`url` acts as that client**: give it only to the user. It is `null` for approvers and client members, who also cannot use `--links-only` or `:change-approver`.
 - `approval_summary` says how many posts were `requested` and how many were left as they were: `skipped_workflow` (in an unfinished approval workflow) and `skipped_closed` (publishing, published or failed).
 - `:change-approver --action remove` takes the client off the posts still waiting on them; the answers they gave stay. Removing the last approver does not schedule the post.
 - `posts:update` on a post that waits for a client keeps it in review with the same clients, unless you publish it now or send approvers or a workflow. The queue, a repeat, and accounts that would split it into several posts are refused for such a post.
 - `planner-share-links:activity` answers `{total, data[]}` newest-first, each entry `{type, post_id, name, email, comment, action, created_at}`. `--type` narrows to comments or actions; omit it for both.
-- Prefer `planner-share-links:update <id> --disabled` over `:delete` when a client engagement is only pausing — disabling is reversible, deleting is not.
+- Prefer `planner-share-links:update <id> --disabled` over `:delete` when a client engagement is only pausing — disabling is reversible, deleting is not. Deleting takes the link's clients off the posts still waiting on them, and those posts stay in review for the team.
 - Errors: `SHARE_LINK_NOT_FOUND` (404), `SHARE_LINK_APPROVER_NOT_FOUND` (404, the link does not ask that address), `PERMISSION_DENIED` (403), `SHARE_LINK_NO_POSTS_FOR_APPROVAL` (422, nothing was sent), `SHARE_LINK_TOKEN_REVOKE_FAILED` (422).
 
 ### Labels (write)
