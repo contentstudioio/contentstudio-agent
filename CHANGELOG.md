@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- **Inbox report** — three commands over the new `/inbox/reports` and
+  `/inbox/report-schedules` endpoints: `inbox:report` (the numbers, per channel
+  and team member), `inbox:report-pdf <list|get|create|retry|delete>` (`--wait`
+  polls until the download URL is there) and `inbox:report-schedule
+  <list|get|create|update|pause|resume|run|delete>` (weekly or monthly email).
+  Changes are sent once, never retried, so nobody is emailed twice.
+- Claude Code plugin skill: how to answer inbox report questions.
+
 ## 1.6.2 — YouTube competitors, hosted MCP server in the Claude Code and Codex plugins
 
 - `competitors:search`, `competitor-reports:create` / `update` and

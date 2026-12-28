@@ -15,6 +15,7 @@ Profile and Telegram.
 - Review posts waiting for approval, and read or leave comments for your team and clients
 - Attach images and videos that are already in your media library
 - Read and reply to comments, messages and reviews in your social inbox
+- See how your inbox was answered and by whom, and have that report emailed every week or month
 - Check how your accounts and recent posts are performing, and generate analytics reports
 
 Built for agencies and marketing teams that manage several brands or clients, each in

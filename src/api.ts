@@ -1265,6 +1265,72 @@ export function deleteInboxReviewReply(
   );
 }
 
+// ── Inbox report ─────────────────────────────────────────────────
+// Its numbers, its PDFs (built in the background: poll getInboxReportPdf until `status` is
+// `completed` or `failed`) and the schedules that email them.
+
+export function getInboxReport(c: Client, workspaceId: string, params: Record<string, unknown> = {}) {
+  // Lists go comma-separated: types=post,review.
+  const query = Object.fromEntries(
+    Object.entries(params).map(([k, v]) => [k, Array.isArray(v) ? v.join(",") : v]),
+  );
+  return c.get<any>(`${inboxBase(workspaceId)}/reports/data`, query);
+}
+
+export function listInboxReportPdfs(c: Client, workspaceId: string) {
+  return c.get<any>(`${inboxBase(workspaceId)}/reports`);
+}
+
+export function getInboxReportPdf(c: Client, workspaceId: string, reportId: string) {
+  return c.get<any>(`${inboxBase(workspaceId)}/reports/${seg(reportId)}`);
+}
+
+export function createInboxReportPdf(c: Client, workspaceId: string, body: Record<string, unknown>) {
+  return c.post<any>(`${inboxBase(workspaceId)}/reports`, { json: body });
+}
+
+export function retryInboxReportPdf(c: Client, workspaceId: string, reportId: string) {
+  return c.post<any>(`${inboxBase(workspaceId)}/reports/${seg(reportId)}/retry`);
+}
+
+export function deleteInboxReportPdf(c: Client, workspaceId: string, reportId: string) {
+  return c.delete<any>(`${inboxBase(workspaceId)}/reports/${seg(reportId)}`);
+}
+
+export function listInboxReportSchedules(c: Client, workspaceId: string) {
+  return c.get<any>(`${inboxBase(workspaceId)}/report-schedules`);
+}
+
+export function getInboxReportSchedule(c: Client, workspaceId: string, scheduleId: string) {
+  return c.get<any>(`${inboxBase(workspaceId)}/report-schedules/${seg(scheduleId)}`);
+}
+
+/** Creates a schedule, or replaces the one `scheduleId` names. */
+export function saveInboxReportSchedule(
+  c: Client,
+  workspaceId: string,
+  body: Record<string, unknown>,
+  scheduleId?: string,
+) {
+  const path = `${inboxBase(workspaceId)}/report-schedules`;
+  return scheduleId
+    ? c.put<any>(`${path}/${seg(scheduleId)}`, { json: body })
+    : c.post<any>(path, { json: body });
+}
+
+export function setInboxReportScheduleState(c: Client, workspaceId: string, scheduleId: string, active: boolean) {
+  return c.put<any>(`${inboxBase(workspaceId)}/report-schedules/${seg(scheduleId)}/state`, { json: { active } });
+}
+
+/** Builds the report and emails its recipients now; the next scheduled run stays. */
+export function runInboxReportSchedule(c: Client, workspaceId: string, scheduleId: string) {
+  return c.post<any>(`${inboxBase(workspaceId)}/report-schedules/${seg(scheduleId)}/run`);
+}
+
+export function deleteInboxReportSchedule(c: Client, workspaceId: string, scheduleId: string) {
+  return c.delete<any>(`${inboxBase(workspaceId)}/report-schedules/${seg(scheduleId)}`);
+}
+
 // ── Tags ─────────────────────────────────────────────────────────
 
 export async function listInboxTags(c: Client, workspaceId: string) {
