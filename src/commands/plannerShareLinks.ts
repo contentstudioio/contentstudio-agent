@@ -59,7 +59,7 @@ export function registerPlannerShareLinks<T>(yargs: Argv<T>): Argv<T> {
           g,
           () =>
             out.table(
-              ["ID", "Name", "Scope", "View", "Disabled", "Pending invites"],
+              ["ID", "Name", "Scope", "View", "Disabled", "Clients asked"],
               items.map((l) => [
                 String(l.id ?? l._id ?? "-"),
                 l.name ?? "-",
@@ -292,10 +292,11 @@ export function registerPlannerShareLinks<T>(yargs: Argv<T>): Argv<T> {
           body,
         );
         out.emitSuccess(data, g, (d: any) => {
+          const asked = d?.recipients ?? emails.length;
           out.success(
             linksOnly
-              ? `Made ${emails.length} personal link(s) for link ${id}.`
-              : `Sent ${emails.length} invitation(s) for link ${id}.`,
+              ? `Made ${asked} personal link(s) for link ${id}.`
+              : `Sent ${asked} invitation(s) for link ${id}.`,
           );
           const posts = d?.approval_summary;
           if (posts) {
@@ -524,7 +525,7 @@ function renderLink(d: any): void {
     d?.allow_external_approval_actions ? "yes" : "no",
   );
   out.status(
-    "Pending invitations",
+    "Clients asked",
     String(d?.outstanding_invitations_count ?? 0),
   );
   renderApprovers(d?.approval_links);

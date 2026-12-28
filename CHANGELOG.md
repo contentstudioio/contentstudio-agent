@@ -7,7 +7,10 @@
   waiting. Clients asked before stay asked.
 - `planner-share-links:change-approver` replaces, emails again or removes one
   client's personal link.
-- `planner-share-links:get` shows each client's progress.
+- `planner-share-links:get` shows each client's progress, and the lists say
+  "Clients asked" instead of "Pending invites": the count includes clients who answered.
+- `posts:create` / `posts:update` send `approve_option` only when `--approve-option` is
+  given, so adding a teammate to a post waiting for a client keeps its rule.
 
 ## 1.6.2 — YouTube competitors, hosted MCP server in the Claude Code and Codex plugins
 
