@@ -1785,6 +1785,8 @@ npm run test:watch   # vitest in watch mode
 - **API guide**: <https://api.contentstudio.io/guide>
 - **OpenAPI spec**: <https://api.contentstudio.io/api-docs>
 - **ContentStudio**: <https://contentstudio.io>
+- **Privacy policy**: <https://contentstudio.io/privacy>
+- **Support**: <support@contentstudio.io>
 
 ## License
 
