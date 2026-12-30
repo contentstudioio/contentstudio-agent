@@ -303,6 +303,8 @@ leaving the user with a half-finished job.
 | `posts:create -c "text" -i <account> -t draft --first-comment "..." --first-comment-account <id>` | Create a post with a first comment |
 | `posts:create -c "text" -i <linkedin_account> -t draft --post-type poll --linkedin-options '<json>'` | Create a LinkedIn poll post (text-only) |
 | `posts:create -c "text" -i <ig_account> -t draft --post-type reel --video-url <url> --instagram-trial-reel` | Create an Instagram trial reel (shown to non-followers first) |
+| `posts:create -c "question" -i <ig_account> -t draft --post-type feed -m <img_url> --instagram-poll-option "Yes" --instagram-poll-option "No"` | Create an Instagram post with a poll (the caption is the question) |
+| `posts:create -c "text" -i <ig_account> -t draft --post-type feed -m <img_url> --instagram-disable-comment` | Create an Instagram post with comments turned off |
 | `posts:create -c "common text" -i <fb_account> -i <tiktok_account> -t draft -m <img_url> --platform-overrides '<json>'` | Same post to multiple platforms with a per-platform content override |
 | `posts:create -c "text" -i <account> -t scheduled -s "..." --repeat-type Week --repeat-times 4 --repeat-gap 1` | Create a post that repeats (spawns 4 independent child posts) |
 | `posts:create --body /path/to/body.json` | Create a post with full JSON body |
@@ -342,6 +344,13 @@ leaving the user with a half-finished job.
   - Requires `--post-type reel` **exactly** (not `feed+reel`) and a video — feed/carousel/story are rejected. The CLI does not pre-validate this; the backend returns 422.
   - **Rejected (422) together with `--instagram-collaborator`.** Share-to-story is silently dropped (not rejected) when combined with a trial reel.
   - Not available when the workspace posts to Instagram via the mobile app (`instagram_posting_option=mobile`).
+- `--instagram-poll-option "<answer>"` (repeat it **2-4 times**) → `instagram_options.poll.options`. Adds a **poll to an Instagram post**; the caption (`--content`) is the question. Not the LinkedIn poll: that one is `--linkedin-options` with `--post-type poll`.
+  - Answers must be different and 1-25 characters each. The CLI errors locally (`ConfigError`) otherwise; a `draft` may have fewer answers.
+  - `--instagram-poll-no-end-date` → `instagram_options.poll.no_end_date`: the poll never ends. Without it the poll ends after 3 days.
+  - Needs a photo, carousel or reel (`--post-type feed`, `carousel` or `reel`); refused (422) on a story alone.
+  - Only for Instagram accounts connected through Facebook. An account connected with Instagram Login gets the post without the poll; a post with only such accounts is refused (422). Not available when the workspace posts to Instagram via the mobile app.
+- `--instagram-disable-comment` → `instagram_options.disable_comment`. Turns comments off on the Instagram post; refused (422) on a story alone. The first comment is then not posted on Instagram. TikTok's `disable_comment` is a different option (`tiktok_options`, `--body` mode).
+- **On `posts:update`, leaving out the poll flags removes the poll, and leaving out `--instagram-disable-comment` turns comments on again.** Read the post first (`posts:get` returns `instagram_options.poll` and, when comments are off, `instagram_options.disable_comment`) and send them again to keep them. Both work together with `--instagram-trial-reel` or `--instagram-collaborator`.
 - `--platform-overrides '<json>'` → `platform_overrides` (top-level, works across any platform in the post). Pass a JSON **object** keyed by platform (`facebook`, `instagram`, `twitter`, `linkedin`, `pinterest`, `youtube`, `tiktok`, `gmb`, `tumblr`, `threads`, `bluesky`, `telegram`); the CLI parses it locally (invalid JSON → `ConfigError`) and sends it verbatim.
   - Shape per platform: `{ "content": { "text"?: <string>, "post_type"?: <string>, "media"?: { "images"?: <url[]>, "video"?: <url> } } }`.
   - `text` and `post_type` each merge **independently** with the common top-level `content` — an override with only `media` still inherits the common `text`/`post_type`.
@@ -367,7 +376,7 @@ leaving the user with a half-finished job.
 - `--first-comment "<message>"` → `first_comment` (≤2000 chars). The CLI builds `first_comment: { message, accounts? }`. The accounts are supplied with `--first-comment-account <id>` (repeatable).
   - `--first-comment-account <id>` (repeatable) → `first_comment.accounts`. **The backend REQUIRES at least one account when a `--first-comment` message is given, and the accounts must be a subset of the post's main `--account` IDs.** The CLI does not hard-block client-side — if you omit `--first-comment-account`, the backend returns a 422.
 
-(`--facebook-carousel`, `--facebook-collaborator`, `--instagram-collaborator`, `--instagram-trial-reel`, `--instagram-trial-reel-graduation`, `--linkedin-options`, `--platform-overrides`, `--threads`, and `--twitter` only apply in shortcut mode. The `--body` JSON mode already supports `facebook_options` (carousel + collaborators), `instagram_options` (`collaborators` + `trial_reel`), `linkedin_options`, `threads_options`, `twitter_options`, `first_comment`, `approval`, `approval_workflow`, and top-level `platform_overrides` natively — use it for posts that mix multiple platform option blocks.)
+(`--facebook-carousel`, `--facebook-collaborator`, `--instagram-collaborator`, `--instagram-trial-reel`, `--instagram-trial-reel-graduation`, `--instagram-poll-option`, `--instagram-poll-no-end-date`, `--instagram-disable-comment`, `--linkedin-options`, `--platform-overrides`, `--threads`, and `--twitter` only apply in shortcut mode. The `--body` JSON mode already supports `facebook_options` (carousel + collaborators), `instagram_options` (`collaborators` + `trial_reel` + `poll` + `disable_comment`), `linkedin_options`, `threads_options`, `twitter_options`, `first_comment`, `approval`, `approval_workflow`, and top-level `platform_overrides` natively — use it for posts that mix multiple platform option blocks.)
 
 The `posts:list` payload now includes `linkedin_options` and `approval_workflow` per post (in addition to the existing fields) — they surface automatically in the `--json` output.
 

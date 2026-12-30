@@ -379,6 +379,22 @@ function applyPostBodyOptions<T>(y: Argv<T>): Argv<T> {
       describe:
         "How the trial reel graduates to followers (default SS_PERFORMANCE): SS_PERFORMANCE auto-graduates it if it performs well; MANUAL requires graduating it by hand in the Instagram app (no API for that). Only meaningful with --instagram-trial-reel. → instagram_options.trial_reel.graduation_strategy.",
     })
+    .option("instagram-poll-option", {
+      type: "string",
+      array: true,
+      describe:
+        "Answer of a poll on the Instagram post (repeat it 2-4 times; different texts, 1-25 characters each). The caption (--content) is the question. Needs a photo, carousel or reel; not for a story alone. Only for Instagram accounts connected through Facebook; not available when the workspace posts to Instagram via the mobile app. A posts:update without it removes the poll. For a LinkedIn poll use --linkedin-options. → instagram_options.poll.options.",
+    })
+    .option("instagram-poll-no-end-date", {
+      type: "boolean",
+      describe:
+        "The Instagram poll never ends (without it: ends after 3 days). Only with --instagram-poll-option. → instagram_options.poll.no_end_date.",
+    })
+    .option("instagram-disable-comment", {
+      type: "boolean",
+      describe:
+        "Turn comments off on the Instagram post. The first comment is then not posted on Instagram. Not for a story alone. A posts:update without it turns comments on again. Instagram only, not TikTok. → instagram_options.disable_comment.",
+    })
     .option("platform-overrides", {
       type: "string",
       describe:
@@ -523,6 +539,8 @@ function buildPostBodyFromArgv(argv: any): Record<string, unknown> {
     );
   }
 
+  const instagramPoll = buildInstagramPoll(argv, String(argv["publish-type"]));
+
   return buildSimplePostBody({
     text: String(argv.content),
     accounts,
@@ -558,12 +576,77 @@ function buildPostBodyFromArgv(argv: any): Record<string, unknown> {
     instagramTrialReelGraduation: instagramTrialReelGraduation
       ? String(instagramTrialReelGraduation)
       : undefined,
+    instagramPoll,
+    instagramDisableComment: (argv["instagram-disable-comment"] ??
+      argv.instagramDisableComment) as boolean | undefined,
     platformOverrides,
     multiThreads,
     threadedTweets,
     firstComment: firstComment ? String(firstComment) : undefined,
     firstCommentAccounts,
   });
+}
+
+const INSTAGRAM_POLL_MIN_OPTIONS = 2;
+const INSTAGRAM_POLL_MAX_OPTIONS = 4;
+const INSTAGRAM_POLL_OPTION_MAX_LENGTH = 25;
+
+/**
+ * Build `instagram_options.poll` from the --instagram-poll-* flags, or undefined
+ * when none was given. Checks the API's limits on the answers; a draft may hold
+ * an unfinished poll. The rules on accounts and media stay with the backend.
+ */
+function buildInstagramPoll(
+  argv: any,
+  publishType: string,
+): Record<string, unknown> | undefined {
+  const raw = (argv["instagram-poll-option"] ?? argv.instagramPollOption) as
+    | string[]
+    | undefined;
+  const noEndDate = (argv["instagram-poll-no-end-date"] ??
+    argv.instagramPollNoEndDate) as boolean | undefined;
+
+  if (!raw?.length) {
+    // Also `--instagram-poll-option` with no value: the poll must not vanish silently.
+    if (raw || noEndDate !== undefined) {
+      throw new ConfigError(
+        "An Instagram poll needs its answers: pass --instagram-poll-option 2 to 4 times.",
+        { hint: 'Example: --instagram-poll-option "Yes" --instagram-poll-option "No"' },
+      );
+    }
+    return undefined;
+  }
+
+  const isDraft = publishType === "draft";
+  const options = raw.map((option) => String(option).trim());
+  if (
+    options.length > INSTAGRAM_POLL_MAX_OPTIONS ||
+    (!isDraft && options.length < INSTAGRAM_POLL_MIN_OPTIONS)
+  ) {
+    throw new ConfigError(
+      `An Instagram poll takes ${INSTAGRAM_POLL_MIN_OPTIONS} to ${INSTAGRAM_POLL_MAX_OPTIONS} --instagram-poll-option values; got ${options.length}.`,
+    );
+  }
+  for (const option of options) {
+    // Counted in characters, as the API does: an emoji is not two.
+    const length = [...option].length;
+    if (length > INSTAGRAM_POLL_OPTION_MAX_LENGTH) {
+      throw new ConfigError(
+        `--instagram-poll-option "${option}" has ${length} characters; the limit is ${INSTAGRAM_POLL_OPTION_MAX_LENGTH}.`,
+      );
+    }
+    if (!option && !isDraft) {
+      throw new ConfigError("--instagram-poll-option cannot be empty.");
+    }
+  }
+  if (!isDraft && new Set(options).size < options.length) {
+    throw new ConfigError("--instagram-poll-option values must all be different.");
+  }
+
+  return {
+    options,
+    ...(noEndDate !== undefined ? { no_end_date: noEndDate } : {}),
+  };
 }
 
 /** Human-output renderer for the create/update success payload. */
@@ -866,6 +949,8 @@ function buildSimplePostBody(opts: {
   instagramCollaborators?: string[];
   instagramTrialReelEnabled?: boolean;
   instagramTrialReelGraduation?: string;
+  instagramPoll?: Record<string, unknown>;
+  instagramDisableComment?: boolean;
   platformOverrides?: Record<string, unknown>;
   multiThreads?: unknown[];
   threadedTweets?: unknown[];
@@ -947,8 +1032,8 @@ function buildSimplePostBody(opts: {
     body.facebook_options = facebookOptions;
   }
 
-  // Instagram options can carry collaborators and/or a trial-reel config.
-  // The backend rejects the two together (422) — guarded upstream.
+  // Instagram options can carry collaborators, a trial-reel config, a poll and
+  // comments off. The backend rejects collaborators and a trial reel together (422) — guarded upstream.
   const instagramOptions: Record<string, unknown> = {};
   if (opts.instagramCollaborators?.length) {
     instagramOptions.collaborators = opts.instagramCollaborators;
@@ -958,6 +1043,12 @@ function buildSimplePostBody(opts: {
       enabled: true,
       graduation_strategy: opts.instagramTrialReelGraduation || "SS_PERFORMANCE",
     };
+  }
+  if (opts.instagramPoll) {
+    instagramOptions.poll = opts.instagramPoll;
+  }
+  if (opts.instagramDisableComment !== undefined) {
+    instagramOptions.disable_comment = opts.instagramDisableComment;
   }
   if (Object.keys(instagramOptions).length) {
     body.instagram_options = instagramOptions;

@@ -505,6 +505,79 @@ describe("--dry-run paths never hit the network", () => {
     expect(r.code).not.toBe(0);
   });
 
+  describe("Instagram poll and comments off", () => {
+    const flags = (args: string[], publishType = "queued", command = ["posts:create"]) => {
+      fs.writeFileSync(
+        cfgFile,
+        JSON.stringify({ api_key: "cs_INVALID", active_workspace_id: "ws-bogus" }),
+      );
+      const r = run(
+        ["--json", ...command, "--dry-run", "-c", "Which one?", "-i", "ig1", "-t", publishType,
+          "-m", "https://e.com/a.jpg", "--post-type", "feed", ...args],
+        { CONTENTSTUDIO_CONFIG_PATH: cfgFile },
+      );
+      return { code: r.code, ...JSON.parse(r.stdout) };
+    };
+    const poll = (...options: string[]) => options.flatMap((o) => ["--instagram-poll-option", o]);
+
+    it("builds each one alone, and neither when left out", () => {
+      expect(flags(poll(" Yes ", "No")).data.body.instagram_options).toEqual({
+        poll: { options: ["Yes", "No"] },
+      });
+      expect(flags(["--instagram-disable-comment"]).data.body.instagram_options).toEqual({
+        disable_comment: true,
+      });
+      expect(flags([]).data.body).not.toHaveProperty("instagram_options");
+    });
+
+    it("sends both beside a trial reel or collaborators, on update too", () => {
+      const both = [...poll("A", "B", "C", "D"), "--instagram-poll-no-end-date", "--instagram-disable-comment"];
+      const expected = { poll: { options: ["A", "B", "C", "D"], no_end_date: true }, disable_comment: true };
+      const update = ["posts:update", "p1"];
+      expect(flags([...both, "--instagram-trial-reel"], "queued", update).data.body.instagram_options).toEqual({
+        trial_reel: { enabled: true, graduation_strategy: "SS_PERFORMANCE" },
+        ...expected,
+      });
+      expect(flags([...both, "--instagram-collaborator", "bob"]).data.body.instagram_options).toEqual({
+        collaborators: ["bob"],
+        ...expected,
+      });
+    });
+
+    it("sends false when a flag is switched off", () => {
+      expect(
+        flags([...poll("Yes", "No"), "--instagram-poll-no-end-date=false", "--no-instagram-disable-comment"]).data
+          .body.instagram_options,
+      ).toEqual({ poll: { options: ["Yes", "No"], no_end_date: false }, disable_comment: false });
+    });
+
+    it("keeps numbers as text and counts an emoji once", () => {
+      const options = ["2026", "🎉".repeat(25)];
+      expect(flags(poll(...options)).data.body.instagram_options.poll.options).toEqual(options);
+    });
+
+    it.each([
+      ["one answer", poll("Yes"), /2 to 4/],
+      ["five answers", poll("1", "2", "3", "4", "5"), /2 to 4/],
+      ["a long answer", poll("Yes", "x".repeat(26)), /26 characters/],
+      ["two equal answers", poll("Yes", " Yes"), /different/],
+      ["an empty answer", poll("Yes", " "), /empty/],
+      ["no answers", ["--instagram-poll-no-end-date"], /needs its answers/],
+      ["a flag without a value", ["--instagram-poll-option"], /needs its answers/],
+    ])("refuses %s", (_name, args, message) => {
+      const r = flags(args);
+      expect(r.code).not.toBe(0);
+      expect(r.error.type).toBe("ConfigError");
+      expect(r.error.message).toMatch(message);
+    });
+
+    it("lets a draft hold an unfinished poll", () => {
+      expect(flags(poll("Yes"), "draft").data.body.instagram_options).toEqual({
+        poll: { options: ["Yes"] },
+      });
+    });
+  });
+
   it("posts:create --dry-run with --platform-overrides builds the top-level platform_overrides object", () => {
     fs.writeFileSync(
       cfgFile,

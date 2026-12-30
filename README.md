@@ -1164,6 +1164,21 @@ contentstudio posts:create \
   --instagram-trial-reel \
   --instagram-trial-reel-graduation SS_PERFORMANCE
 
+# Poll, with comments turned off. The caption is the question; 2-4 different
+# answers of up to 25 characters. Ends after 3 days unless you add
+# --instagram-poll-no-end-date. Polls need an account connected through Facebook.
+# A posts:update without these flags removes the poll and turns comments on again.
+contentstudio posts:create \
+  -c "Which one should we launch first?" \
+  -i <instagram_id> \
+  -t scheduled \
+  -s "2026-05-01 10:00:00" \
+  -m https://example.com/photo.jpg \
+  --post-type feed \
+  --instagram-poll-option "Blue" \
+  --instagram-poll-option "Green" \
+  --instagram-disable-comment
+
 # Story
 contentstudio posts:create \
   -c "" \
