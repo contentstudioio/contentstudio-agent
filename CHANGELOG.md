@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- `posts:create` / `posts:update`: an Instagram poll with `--instagram-poll-option`
+  (repeat 2-4 times; the caption is the question) and `--instagram-poll-no-end-date`
+  → `instagram_options.poll.{options,no_end_date}`, and `--instagram-disable-comment`
+  → `instagram_options.disable_comment`. An update without them removes the poll and
+  turns comments on again.
+
 ## 1.6.2 — YouTube competitors, hosted MCP server in the Claude Code and Codex plugins
 
 - `competitors:search`, `competitor-reports:create` / `update` and
