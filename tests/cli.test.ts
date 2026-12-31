@@ -112,6 +112,64 @@ describe("posts:create shortcut requires fields", () => {
 });
 
 describe("--dry-run paths never hit the network", () => {
+  it("planner-share-links: only --links-only turns the client emails off", () => {
+    fs.writeFileSync(
+      cfgFile,
+      JSON.stringify({ api_key: "cs_INVALID", active_workspace_id: "ws-bogus" }),
+    );
+    const invite = (...extra: string[]) => {
+      const r = run(
+        [
+          "--json",
+          "planner-share-links:send-invitations",
+          "sl-1",
+          "--email",
+          "a@b.c",
+          "--approval-option",
+          "anyone",
+          "--dry-run",
+          ...extra,
+        ],
+        { CONTENTSTUDIO_CONFIG_PATH: cfgFile },
+      );
+      expect(r.code, r.stderr).toBe(0);
+      return JSON.parse(r.stdout).data.body;
+    };
+    expect(invite()).not.toHaveProperty("send_email");
+    expect(invite("--links-only").send_email).toBe(false);
+  });
+
+  it("posts:update sends approve_option only when --approve-option is given", () => {
+    fs.writeFileSync(
+      cfgFile,
+      JSON.stringify({ api_key: "cs_INVALID", active_workspace_id: "ws-bogus" }),
+    );
+    const approval = (...extra: string[]) => {
+      const r = run(
+        [
+          "--json",
+          "posts:update",
+          "post-1",
+          "-c",
+          "hi",
+          "-i",
+          "acct-x",
+          "-t",
+          "draft",
+          "--approver",
+          "user-1",
+          "--dry-run",
+          ...extra,
+        ],
+        { CONTENTSTUDIO_CONFIG_PATH: cfgFile },
+      );
+      expect(r.code, r.stderr).toBe(0);
+      return JSON.parse(r.stdout).data.body.approval;
+    };
+    expect(approval()).not.toHaveProperty("approve_option");
+    expect(approval("--approve-option", "everyone").approve_option).toBe("everyone");
+  });
+
   it("posts:create --dry-run with bogus key still succeeds", () => {
     fs.writeFileSync(
       cfgFile,

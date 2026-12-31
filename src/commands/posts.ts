@@ -319,7 +319,7 @@ function applyPostBodyOptions<T>(y: Argv<T>): Argv<T> {
       type: "string",
       choices: ["anyone", "everyone"],
       describe:
-        "Approval mode when approvers are set (default anyone). anyone = any single approver; everyone = all must approve.",
+        "Approval mode when approvers are set. Left out: anyone, or the current rule when the post is waiting for a client. anyone = any single approver; everyone = all must approve.",
     })
     .option("approval-notes", {
       type: "string",
@@ -902,7 +902,7 @@ function buildSimplePostBody(opts: {
   if (opts.approvers?.length) {
     body.approval = {
       approvers: opts.approvers,
-      approve_option: opts.approveOption || "anyone",
+      ...(opts.approveOption ? { approve_option: opts.approveOption } : {}),
       notes: opts.approvalNotes || "",
     };
   }
