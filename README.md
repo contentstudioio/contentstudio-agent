@@ -855,6 +855,35 @@ contentstudio --json inbox:contact-update <element_ref> \
   --name "Jane Doe" --email jane@example.com --company "Acme"
 ```
 
+### Inbox report
+
+How the inbox was answered, and by whom. The numbers, the PDF and the email are
+three commands:
+
+```bash
+# The numbers, last 30 days by default (max 366)
+contentstudio inbox:report
+contentstudio --json inbox:report --from 2026-11-01 --to 2026-11-30 \
+  --platform facebook,instagram --type conversation,post --member <user_id> --member-details
+
+# The PDF: async, --wait prints the download URL
+contentstudio inbox:report-pdf create --name "November" --from 2026-11-01 --to 2026-11-30 --wait
+contentstudio --json inbox:report-pdf list
+contentstudio inbox:report-pdf get <report_id>
+contentstudio inbox:report-pdf retry <report_id>
+contentstudio inbox:report-pdf delete <report_id>
+
+# Emailed every week or month
+contentstudio inbox:report-schedule create --name "Weekly inbox" \
+  --frequency weekly --day-of-week 1 --emails a@b.com
+contentstudio --json inbox:report-schedule list
+contentstudio inbox:report-schedule pause <schedule_id>                             # resume, run, update, delete
+```
+
+A conversation counts for the member it is assigned to, a reply for the member who
+sent it. In `--json`, durations are seconds and `null` means nothing to measure.
+`--emails` and `inbox:report-schedule run` send real email; every change takes `--dry-run`.
+
 ## Media Library
 
 ### List media assets
@@ -1787,6 +1816,8 @@ npm run test:watch   # vitest in watch mode
 - **API guide**: <https://api.contentstudio.io/guide>
 - **OpenAPI spec**: <https://api.contentstudio.io/api-docs>
 - **ContentStudio**: <https://contentstudio.io>
+- **Privacy policy**: <https://contentstudio.io/privacy>
+- **Support**: <support@contentstudio.io>
 
 ## License
 

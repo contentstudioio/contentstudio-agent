@@ -775,6 +775,19 @@ Also needed for most writes:
 | `inbox:tag-attach <element_ref>` | `--tag` (repeatable), `--platform-id`, `--inbox-type` |
 | `inbox:tag-detach <element_ref> <tag_id>` | `--platform-id`, `--inbox-type` |
 
+**Inbox report** — how the inbox was answered, and by whom
+
+| Command | Purpose |
+|---------|---------|
+| `inbox:report` | The numbers: replies sent, waiting, answered, first reply time, closed, time to close, per channel and team member. `--from` / `--to` (default: last 30 days, max 366), `--platform`, `--accounts`, `--type conversation\|post\|review`, `--member <user_id>\|unassigned`, `--timezone`, `--member-details` |
+| `inbox:report-pdf <action> [report_id]` | The same as a PDF. `list`, `get`, `create`, `retry`, `delete`. `create` takes the dates and filters above plus `--name`, `--sections`, `--emails`, `--callback-url`; it is async, so add `--wait` for the download URL |
+| `inbox:report-schedule <action> [schedule_id]` | Email it regularly. `list`, `get`, `create`, `update`, `pause`, `resume`, `run`, `delete`. Needs `--name`, `--frequency weekly\|monthly`, `--day-of-week 0-6` or `--day-of-month 1-28`, `--emails`. `update` replaces the whole schedule |
+
+- With `--json`, durations are **seconds** and rates are percent. `null` means there was nothing to measure, not zero.
+- A conversation counts for the member it is assigned to; a reply counts for the member who sent it, or for the assignee when the sender was not recorded (before `replies_tracked_since`). Auto replies and replies from other apps have rows of their own.
+- `scope: "own"` means the key belongs to a collaborator, who sees only their own numbers and reports.
+- `--emails` and `inbox:report-schedule run` send real email. Show the recipients and get a yes first.
+
 **Inbox pagination note.** Inbox list commands use `--limit` rather than
 `--per-page` (`--per-page` is accepted as an alias). The pagination rules in
 the section above apply unchanged: if `pagination.has_more` is true, do not

@@ -1,16 +1,24 @@
 # Changelog
 
-## Unreleased — client approval by personal link
+## Unreleased
 
-- `planner-share-links:send-invitations --links-only` makes each client's personal
-  link without emailing it, and the answer lists the links and the posts now
-  waiting. Clients asked before stay asked.
-- `planner-share-links:change-approver` replaces, emails again or removes one
-  client's personal link.
-- `planner-share-links:get` shows each client's progress, and the lists say
-  "Clients asked" instead of "Pending invites": the count includes clients who answered.
-- `posts:create` / `posts:update` send `approve_option` only when `--approve-option` is
-  given, so adding a teammate to a post waiting for a client keeps its rule.
+- **Inbox report** — three commands over the new `/inbox/reports` and
+  `/inbox/report-schedules` endpoints: `inbox:report` (the numbers, per channel
+  and team member), `inbox:report-pdf <list|get|create|retry|delete>` (`--wait`
+  polls until the download URL is there) and `inbox:report-schedule
+  <list|get|create|update|pause|resume|run|delete>` (weekly or monthly email).
+  Changes are sent once, never retried, so nobody is emailed twice.
+- Claude Code plugin skill: how to answer inbox report questions.
+- **Client approval by personal link:**
+  - `planner-share-links:send-invitations --links-only` makes each client's personal
+    link without emailing it, and the answer lists the links and the posts now
+    waiting. Clients asked before stay asked.
+  - `planner-share-links:change-approver` replaces, emails again or removes one
+    client's personal link.
+  - `planner-share-links:get` shows each client's progress, and the lists say
+    "Clients asked" instead of "Pending invites": the count includes clients who answered.
+  - `posts:create` / `posts:update` send `approve_option` only when `--approve-option` is
+    given, so adding a teammate to a post waiting for a client keeps its rule.
 
 ## 1.6.2 — YouTube competitors, hosted MCP server in the Claude Code and Codex plugins
 
